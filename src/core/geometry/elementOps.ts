@@ -365,42 +365,51 @@ export function updateBoundConnectorEndpoints(
   const pts = connector.points.map((p) => ({ x: connector.x + p.x, y: connector.y + p.y }));
   if (pts.length < 2) return connector;
 
-  if (connector.startBinding) {
-    const target = elements[connector.startBinding.elementId];
-    if (target && !target.isDeleted) {
-      const targetEnd = pts[pts.length - 1];
-      let anchor = connector.startBinding.anchor;
-      if (anchor === 'auto') {
-        const b = getElementBounds(target);
-        const dx = targetEnd.x - b.cx;
-        const dy = targetEnd.y - b.cy;
-        if (Math.abs(dx) > Math.abs(dy)) {
-          anchor = dx >= 0 ? 'right' : 'left';
-        } else {
-          anchor = dy >= 0 ? 'bottom' : 'top';
-        }
+  const startTarget = connector.startBinding ? elements[connector.startBinding.elementId] : undefined;
+  const endTarget = connector.endBinding ? elements[connector.endBinding.elementId] : undefined;
+
+  if (connector.startBinding && startTarget && !startTarget.isDeleted) {
+    const targetEnd =
+      endTarget && !endTarget.isDeleted
+        ? (() => {
+            const eb = getElementBounds(endTarget);
+            return { x: eb.cx, y: eb.cy };
+          })()
+        : pts[pts.length - 1];
+    let anchor = connector.startBinding.anchor;
+    if (anchor === 'auto') {
+      const b = getElementBounds(startTarget);
+      const dx = targetEnd.x - b.cx;
+      const dy = targetEnd.y - b.cy;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        anchor = dx >= 0 ? 'right' : 'left';
+      } else {
+        anchor = dy >= 0 ? 'bottom' : 'top';
       }
-      pts[0] = getShapeAnchorPoint(target, anchor);
     }
+    pts[0] = getShapeAnchorPoint(startTarget, anchor);
   }
 
-  if (connector.endBinding) {
-    const target = elements[connector.endBinding.elementId];
-    if (target && !target.isDeleted) {
-      const startPt = pts[0];
-      let anchor = connector.endBinding.anchor;
-      if (anchor === 'auto') {
-        const b = getElementBounds(target);
-        const dx = startPt.x - b.cx;
-        const dy = startPt.y - b.cy;
-        if (Math.abs(dx) > Math.abs(dy)) {
-          anchor = dx >= 0 ? 'right' : 'left';
-        } else {
-          anchor = dy >= 0 ? 'bottom' : 'top';
-        }
+  if (connector.endBinding && endTarget && !endTarget.isDeleted) {
+    const startPt =
+      startTarget && !startTarget.isDeleted
+        ? (() => {
+            const sb = getElementBounds(startTarget);
+            return { x: sb.cx, y: sb.cy };
+          })()
+        : pts[0];
+    let anchor = connector.endBinding.anchor;
+    if (anchor === 'auto') {
+      const b = getElementBounds(endTarget);
+      const dx = startPt.x - b.cx;
+      const dy = startPt.y - b.cy;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        anchor = dx >= 0 ? 'right' : 'left';
+      } else {
+        anchor = dy >= 0 ? 'bottom' : 'top';
       }
-      pts[pts.length - 1] = getShapeAnchorPoint(target, anchor);
     }
+    pts[pts.length - 1] = getShapeAnchorPoint(endTarget, anchor);
   }
 
   const minX = Math.min(...pts.map((p) => p.x));

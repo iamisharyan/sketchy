@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Point } from '@/types/elements';
+import { getElementBounds } from '@/core/geometry/bounds';
 import { createMindMapChildAndEdge } from '@/core/diagram/mindMapOps';
 import { createTableFromMatrix, parseSpreadsheetText } from '@/core/diagram/tableOps';
 import { SHAPE_LIBRARY_ITEMS } from '@/core/libraries/shapeLibraries';
@@ -13,6 +14,8 @@ import { createImageElementFromPdfPage, renderPdfPages } from '@/core/serializat
 import { createVectorElementFromSvg } from '@/core/serialization/svgImport';
 import { CanvasEngine } from '@/engine/CanvasEngine';
 import { PointerController } from '@/engine/interaction/PointerController';
+import { renderElement } from '@/engine/renderers/shapeRenderer';
+import { useAIStore } from '@/store/useAIStore';
 import { useAppStore } from '@/store/useAppStore';
 import { useSceneStore } from '@/store/useSceneStore';
 import { EmbedMediaOverlay } from './EmbedMediaOverlay';
@@ -111,6 +114,58 @@ export const WhiteboardCanvas: React.FC = () => {
     const unsubApp = useAppStore.subscribe(() => {
       engine.requestRender();
     });
+    const unsubAI = useAIStore.subscribe(() => {
+      engine.requestRender();
+    });
+
+    engine.overlay.customOverlayRenderer = (ctx, vp) => {
+      const proposal = useAIStore.getState().pendingProposal;
+      if (!proposal) return;
+      const scene = useSceneStore.getState();
+      const page = scene.getActivePage();
+      const theme = useAppStore.getState().resolvedTheme;
+
+      ctx.save();
+      ctx.translate(vp.x, vp.y);
+      ctx.scale(vp.zoom, vp.zoom);
+
+      for (const delId of proposal.deletions) {
+        const el = page.elements[delId];
+        if (!el) continue;
+        const b = getElementBounds(el);
+        ctx.save();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2 / vp.zoom;
+        ctx.setLineDash([6 / vp.zoom, 4 / vp.zoom]);
+        ctx.strokeRect(b.minX - 4, b.minY - 4, b.width + 8, b.height + 8);
+        ctx.restore();
+      }
+
+      for (const upd of proposal.updates) {
+        ctx.save();
+        ctx.globalAlpha = 0.7;
+        renderElement(ctx, upd, { assets: scene.document.assets, theme, elements: page.elements });
+        const b = getElementBounds(upd);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2 / vp.zoom;
+        ctx.setLineDash([5 / vp.zoom, 4 / vp.zoom]);
+        ctx.strokeRect(b.minX - 4, b.minY - 4, b.width + 8, b.height + 8);
+        ctx.restore();
+      }
+
+      for (const addEl of proposal.additions) {
+        ctx.save();
+        ctx.globalAlpha = 0.75;
+        renderElement(ctx, addEl, { assets: scene.document.assets, theme, elements: page.elements });
+        const b = getElementBounds(addEl);
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2 / vp.zoom;
+        ctx.setLineDash([5 / vp.zoom, 4 / vp.zoom]);
+        ctx.strokeRect(b.minX - 4, b.minY - 4, b.width + 8, b.height + 8);
+        ctx.restore();
+      }
+      ctx.restore();
+    };
 
     canvas.addEventListener('pointerdown', controller.handlePointerDown);
     window.addEventListener('pointermove', controller.handlePointerMove);
@@ -122,6 +177,7 @@ export const WhiteboardCanvas: React.FC = () => {
       ro.disconnect();
       unsubScene();
       unsubApp();
+      unsubAI();
       canvas.removeEventListener('pointerdown', controller.handlePointerDown);
       window.removeEventListener('pointermove', controller.handlePointerMove);
       window.removeEventListener('pointerup', controller.handlePointerUp);

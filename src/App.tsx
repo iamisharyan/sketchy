@@ -1,9 +1,11 @@
 import React, { useEffect } from 'react';
 import { WhiteboardCanvas } from '@/components/canvas/WhiteboardCanvas';
+import { AISettingsModal } from '@/components/modals/AISettingsModal';
 import { CommandPalette } from '@/components/modals/CommandPalette';
 import { ImageEditModal, PdfImportModal } from '@/components/modals/ImageEditModal';
 import { EmbedModal, MathCodeModal } from '@/components/modals/MathCodeModal';
 import { ShortcutsModal } from '@/components/modals/ShortcutsModal';
+import { AIPanel } from '@/components/panels/AIPanel';
 import { CodeDiagramPanel } from '@/components/panels/CodeDiagramPanel';
 import { HistoryPanel } from '@/components/panels/HistoryPanel';
 import { LayersPanel } from '@/components/panels/LayersPanel';
@@ -78,10 +80,12 @@ export const App: React.FC = () => {
       <HistoryPanel />
       <LibraryPanel />
       <CodeDiagramPanel />
+      <AIPanel />
       <PageTabs />
       <ZoomControls />
       <CommandPalette />
       <ShortcutsModal />
+      <AISettingsModal />
       <ImageEditModal />
       <PdfImportModal />
       <MathCodeModal />

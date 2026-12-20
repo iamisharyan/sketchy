@@ -17,9 +17,11 @@ interface AppState {
   showHistoryPanel: boolean;
   showLibraryPanel: boolean;
   showCodePanel: boolean;
+  showAIPanel: boolean;
   commandPaletteOpen: boolean;
   shortcutsModalOpen: boolean;
   exportModalOpen: boolean;
+  aiSettingsModalOpen: boolean;
   imageEditElementId: string | null;
   mathCodeEditElementId: string | null;
   pdfImportOpen: boolean;
@@ -44,9 +46,11 @@ interface AppState {
   toggleHistoryPanel: () => void;
   toggleLibraryPanel: () => void;
   toggleCodePanel: () => void;
+  toggleAIPanel: () => void;
   setCommandPaletteOpen: (open: boolean) => void;
   setShortcutsModalOpen: (open: boolean) => void;
   setExportModalOpen: (open: boolean) => void;
+  setAiSettingsModalOpen: (open: boolean) => void;
   setImageEditElementId: (id: string | null) => void;
   setMathCodeEditElementId: (id: string | null) => void;
   setPdfImportOpen: (open: boolean) => void;
@@ -75,9 +79,11 @@ export const useAppStore = create<AppState>((set) => ({
   showHistoryPanel: false,
   showLibraryPanel: false,
   showCodePanel: false,
+  showAIPanel: false,
   commandPaletteOpen: false,
   shortcutsModalOpen: false,
   exportModalOpen: false,
+  aiSettingsModalOpen: false,
   imageEditElementId: null,
   mathCodeEditElementId: null,
   pdfImportOpen: false,
@@ -104,6 +110,7 @@ export const useAppStore = create<AppState>((set) => ({
       showHistoryPanel: false,
       showLibraryPanel: false,
       showCodePanel: false,
+      showAIPanel: false,
     })),
   toggleHistoryPanel: () =>
     set((s) => ({
@@ -111,6 +118,7 @@ export const useAppStore = create<AppState>((set) => ({
       showLayersPanel: false,
       showLibraryPanel: false,
       showCodePanel: false,
+      showAIPanel: false,
     })),
   toggleLibraryPanel: () =>
     set((s) => ({
@@ -118,6 +126,7 @@ export const useAppStore = create<AppState>((set) => ({
       showLayersPanel: false,
       showHistoryPanel: false,
       showCodePanel: false,
+      showAIPanel: false,
     })),
   toggleCodePanel: () =>
     set((s) => ({
@@ -125,10 +134,20 @@ export const useAppStore = create<AppState>((set) => ({
       showLayersPanel: false,
       showHistoryPanel: false,
       showLibraryPanel: false,
+      showAIPanel: false,
+    })),
+  toggleAIPanel: () =>
+    set((s) => ({
+      showAIPanel: !s.showAIPanel,
+      showLayersPanel: false,
+      showHistoryPanel: false,
+      showLibraryPanel: false,
+      showCodePanel: false,
     })),
   setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
   setShortcutsModalOpen: (shortcutsModalOpen) => set({ shortcutsModalOpen }),
   setExportModalOpen: (exportModalOpen) => set({ exportModalOpen }),
+  setAiSettingsModalOpen: (aiSettingsModalOpen) => set({ aiSettingsModalOpen }),
   setImageEditElementId: (imageEditElementId) => set({ imageEditElementId }),
   setMathCodeEditElementId: (mathCodeEditElementId) => set({ mathCodeEditElementId }),
   setPdfImportOpen: (pdfImportOpen) => set({ pdfImportOpen }),

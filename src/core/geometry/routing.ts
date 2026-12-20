@@ -129,15 +129,14 @@ export function routeConnectorPoints(
   const eEntry = { x: end.x + endNormal.x * stub, y: end.y + endNormal.y * stub };
 
   // Fast direct L/Z elbow if no obstacles block it
+  const verticalDominant = Math.abs(eEntry.y - sExit.y) > Math.abs(eEntry.x - sExit.x);
   const midX = (sExit.x + eEntry.x) / 2;
-  const directCandidate = simplifyOrthogonal([
-    start,
-    sExit,
-    { x: midX, y: sExit.y },
-    { x: midX, y: eEntry.y },
-    eEntry,
-    end,
-  ]);
+  const midY = (sExit.y + eEntry.y) / 2;
+  const directCandidate = simplifyOrthogonal(
+    verticalDominant
+      ? [start, sExit, { x: sExit.x, y: midY }, { x: eEntry.x, y: midY }, eEntry, end]
+      : [start, sExit, { x: midX, y: sExit.y }, { x: midX, y: eEntry.y }, eEntry, end],
+  );
   if (obstacles.length === 0) return directCandidate;
 
   let directBlocked = false;

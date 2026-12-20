@@ -46,6 +46,7 @@ import {
   Type,
   Undo2,
   Unlock,
+  Wand2,
   Waypoints,
 } from 'lucide-react';
 import type { ToolType } from '@/types/tools';
@@ -123,6 +124,8 @@ export const MainToolbar: React.FC = () => {
   const toggleLibraryPanel = useAppStore((s) => s.toggleLibraryPanel);
   const showCodePanel = useAppStore((s) => s.showCodePanel);
   const toggleCodePanel = useAppStore((s) => s.toggleCodePanel);
+  const showAIPanel = useAppStore((s) => s.showAIPanel);
+  const toggleAIPanel = useAppStore((s) => s.toggleAIPanel);
   const setPdfImportOpen = useAppStore((s) => s.setPdfImportOpen);
   const setEmbedModalOpen = useAppStore((s) => s.setEmbedModalOpen);
   const setCommandPaletteOpen = useAppStore((s) => s.setCommandPaletteOpen);
@@ -504,6 +507,22 @@ export const MainToolbar: React.FC = () => {
             <Code2 className="h-4 w-4" />
           </button>
 
+          <button
+            type="button"
+            onClick={toggleAIPanel}
+            aria-pressed={showAIPanel}
+            title="AI Assistant (BYOK)"
+            aria-label="AI Assistant"
+            data-testid="toggle-ai-panel"
+            className={`sf-btn rounded-lg p-1.5 ${
+              showAIPanel
+                ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
+            }`}
+          >
+            <Wand2 className="h-4 w-4" />
+          </button>
+
           <div className="h-5 w-px bg-[var(--sf-border)]" />
 
           <button
@@ -512,10 +531,10 @@ export const MainToolbar: React.FC = () => {
             title="Command Palette (Ctrl/Cmd+K)"
             aria-label="Open Command Palette"
             data-testid="command-palette-btn"
-            className="sf-btn flex items-center gap-1 rounded-lg bg-[var(--sf-surface-muted)] px-2 py-1 text-xs font-medium text-[var(--sf-text)] hover:opacity-85"
+            className="sf-btn flex items-center gap-1 rounded-lg bg-[var(--sf-surface-muted)] px-1.5 py-1 text-xs font-medium text-[var(--sf-text)] hover:opacity-85"
           >
             <Command className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">K</span>
+            <span className="hidden xl:inline">K</span>
           </button>
 
           <button

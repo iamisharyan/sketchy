@@ -173,6 +173,8 @@ export class CanvasEngine {
         assets,
         editingElementId,
         theme,
+        elements: page.elements,
+        spatialIndex,
         onImageLoad: () => this.invalidateStatic(),
       });
     }
@@ -365,7 +367,13 @@ export class CanvasEngine {
       ctx.translate(vp.x, vp.y);
       ctx.scale(vp.zoom, vp.zoom);
       for (const el of this.overlay.transientElements) {
-        renderElement(ctx, el, { assets, editingElementId, theme });
+        renderElement(ctx, el, {
+          assets,
+          editingElementId,
+          theme,
+          elements: page.elements,
+          spatialIndex: snapshot.spatialIndex,
+        });
       }
       ctx.restore();
     }

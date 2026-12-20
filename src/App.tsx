@@ -1,9 +1,13 @@
 import React, { useEffect } from 'react';
 import { WhiteboardCanvas } from '@/components/canvas/WhiteboardCanvas';
 import { CommandPalette } from '@/components/modals/CommandPalette';
+import { ImageEditModal, PdfImportModal } from '@/components/modals/ImageEditModal';
+import { EmbedModal, MathCodeModal } from '@/components/modals/MathCodeModal';
 import { ShortcutsModal } from '@/components/modals/ShortcutsModal';
+import { CodeDiagramPanel } from '@/components/panels/CodeDiagramPanel';
 import { HistoryPanel } from '@/components/panels/HistoryPanel';
 import { LayersPanel } from '@/components/panels/LayersPanel';
+import { LibraryPanel } from '@/components/panels/LibraryPanel';
 import { StylePanel } from '@/components/panels/StylePanel';
 import { MainToolbar } from '@/components/toolbar/MainToolbar';
 import { PageTabs } from '@/components/toolbar/PageTabs';
@@ -72,10 +76,16 @@ export const App: React.FC = () => {
       <StylePanel />
       <LayersPanel />
       <HistoryPanel />
+      <LibraryPanel />
+      <CodeDiagramPanel />
       <PageTabs />
       <ZoomControls />
       <CommandPalette />
       <ShortcutsModal />
+      <ImageEditModal />
+      <PdfImportModal />
+      <MathCodeModal />
+      <EmbedModal />
 
       {toastMessage && (
         <div

@@ -12,17 +12,28 @@ import {
   rotatePoint,
   segmentsIntersect,
 } from './math';
+import { routeConnectorPoints } from './routing';
 
 export type TransformHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'rotate';
 
-export function getLinearWorldPoints(el: LinearElement): Point[] {
-  const pts = el.points.map((p) => ({ x: el.x + p.x, y: el.y + p.y }));
-  if (el.routingMode === 'elbow' && pts.length === 2) {
-    const [a, b] = pts;
-    const midX = (a.x + b.x) / 2;
-    return [a, { x: midX, y: a.y }, { x: midX, y: b.y }, b];
+export function getLinearWorldPoints(
+  el: LinearElement,
+  elements?: Record<string, SketchElement>,
+  spatialIndex?: SpatialIndex,
+): Point[] {
+  if (el.routingMode === 'elbow' && el.points.length >= 2) {
+    if (elements) {
+      return routeConnectorPoints(el, elements, spatialIndex);
+    }
+    const pts = el.points.map((p) => ({ x: el.x + p.x, y: el.y + p.y }));
+    if (pts.length === 2) {
+      const [a, b] = pts;
+      const midX = (a.x + b.x) / 2;
+      return [a, { x: midX, y: a.y }, { x: midX, y: b.y }, b];
+    }
+    return pts;
   }
-  return pts;
+  return el.points.map((p) => ({ x: el.x + p.x, y: el.y + p.y }));
 }
 
 function isPointNearPolygonEdge(point: Point, vertices: Point[], threshold: number): boolean {

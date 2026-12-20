@@ -19,15 +19,28 @@ import {
   Copy,
   FlipHorizontal,
   FlipVertical,
+  GitFork,
   Group,
+  Link2,
   Lock,
+  Network,
   RotateCw,
   Rows3,
   Trash2,
   Ungroup,
+  Wand2,
 } from 'lucide-react';
 import type { ArrowheadType, FillStyle, RoutingMode, StrokeStyle } from '@/types/elements';
+import { createMindMapChildAndEdge } from '@/core/diagram/mindMapOps';
 import { bumpVersion } from '@/core/geometry/elementOps';
+import { generateId } from '@/core/geometry/math';
+import { runMindMapLayout } from '@/core/layout/algorithms';
+import {
+  applyLayoutPositions,
+  extractGraphForLayout,
+  runLayoutAsync,
+} from '@/core/layout/layoutClient';
+import type { LayoutAlgorithm } from '@/core/layout/types';
 import { BUILTIN_FONTS, GOOGLE_FONT_CATALOG } from '@/engine/renderers/fontUtils';
 import { useAppStore } from '@/store/useAppStore';
 import { useSceneStore } from '@/store/useSceneStore';
@@ -75,8 +88,27 @@ export const StylePanel: React.FC = () => {
   const toggleLockSelected = useSceneStore((s) => s.toggleLockSelected);
   const duplicateSelected = useSceneStore((s) => s.duplicateSelected);
   const deleteElements = useSceneStore((s) => s.deleteElements);
+  const addElements = useSceneStore((s) => s.addElements);
+  const setSelectedIds = useSceneStore((s) => s.setSelectedIds);
+  const setImageEditElementId = useAppStore((s) => s.setImageEditElementId);
+  const setMathCodeEditElementId = useAppStore((s) => s.setMathCodeEditElementId);
+  const showToast = useAppStore((s) => s.showToast);
 
   if (!showStylePanel) return null;
+
+  const runAutoLayout = async (algo: LayoutAlgorithm) => {
+    const { nodes, edges } = extractGraphForLayout(activePage, selectedIds);
+    if (nodes.length < 2) {
+      showToast('Add or select at least 2 shapes to auto-layout');
+      return;
+    }
+    const positions = await runLayoutAsync(algo, nodes, edges);
+    const updates = applyLayoutPositions(activePage, positions);
+    if (updates.length > 0) {
+      updateElements(updates, `Auto-layout (${algo})`);
+      showToast(`Applied ${algo} layout`);
+    }
+  };
 
   const selectedEls = selectedIds
     .map((id) => activePage.elements[id])
@@ -612,8 +644,169 @@ export const StylePanel: React.FC = () => {
             <button type="button" title="Duplicate (Ctrl+D)" aria-label="Duplicate" onClick={() => duplicateSelected()} className="flex justify-center rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><Copy className="h-3.5 w-3.5" /></button>
             <button type="button" title="Delete (Del)" aria-label="Delete" onClick={() => deleteElements(selectedIds, 'Delete')} className="flex justify-center rounded border border-[var(--sf-border)] p-1 text-[var(--sf-danger)] hover:bg-red-50 dark:hover:bg-red-950/30"><Trash2 className="h-3.5 w-3.5" /></button>
           </div>
+
+          {/* Element Hyperlink */}
+          <div className="space-y-1 pt-1">
+            <label className="flex items-center gap-1 font-semibold text-[var(--sf-text-muted)]">
+              <Link2 className="h-3 w-3" /> Link URL
+            </label>
+            <input
+              type="url"
+              placeholder="https://..."
+              value={primary?.link ?? ''}
+              onChange={(e) => {
+                const val = e.target.value.trim() || undefined;
+                updateElements(
+                  selectedEls.map((el) => ({ ...el, link: val })),
+                  'Set element link',
+                );
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+              className="w-full rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-solid)] px-2 py-1 text-[11px] outline-none"
+            />
+          </div>
+
+          {/* Image Studio / Code-Math / Swimlane / Mind-Map Specialized Actions */}
+          {primary?.type === 'image' && (
+            <button
+              type="button"
+              data-testid="open-image-studio-btn"
+              onClick={() => setImageEditElementId(primary.id)}
+              className="sf-btn flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--sf-accent-soft)] py-1.5 font-semibold text-[var(--sf-accent)]"
+            >
+              <Wand2 className="h-3.5 w-3.5" /> Crop, Mask &amp; Remove BG
+            </button>
+          )}
+
+          {(primary?.type === 'code' || primary?.type === 'math') && (
+            <button
+              type="button"
+              onClick={() => setMathCodeEditElementId(primary.id)}
+              className="sf-btn flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--sf-accent-soft)] py-1.5 font-semibold text-[var(--sf-accent)]"
+            >
+              Edit {primary.type === 'code' ? 'Code Block' : 'LaTeX Formula'}
+            </button>
+          )}
+
+          {primary?.type === 'swimlane' && (
+            <div className="grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const lanes = [
+                    ...primary.lanes,
+                    { id: generateId(), title: `Lane ${primary.lanes.length + 1}`, size: 1 },
+                  ];
+                  updateElements([{ ...primary, lanes }], 'Add swimlane');
+                }}
+                className="rounded-lg border border-[var(--sf-border)] py-1 hover:bg-[var(--sf-surface-muted)]"
+              >
+                + Lane
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  updateElements(
+                    [
+                      {
+                        ...primary,
+                        orientation: primary.orientation === 'horizontal' ? 'vertical' : 'horizontal',
+                      },
+                    ],
+                    'Flip swimlane orientation',
+                  )
+                }
+                className="rounded-lg border border-[var(--sf-border)] py-1 hover:bg-[var(--sf-surface-muted)]"
+              >
+                Flip {primary.orientation === 'horizontal' ? 'Vert' : 'Horiz'}
+              </button>
+            </div>
+          )}
+
+          {selectedEls.length === 1 &&
+            primary &&
+            primary.type !== 'arrow' &&
+            primary.type !== 'connector' &&
+            primary.type !== 'line' && (
+              <div className="grid grid-cols-2 gap-1 pt-0.5">
+                <button
+                  type="button"
+                  data-testid="mindmap-add-child-btn"
+                  onClick={() => {
+                    const { child, connector, allUpdated } = createMindMapChildAndEdge(
+                      activePage,
+                      primary,
+                      styleDefaults,
+                      'Branch',
+                    );
+                    if (allUpdated.length > 0) updateElements(allUpdated, 'Mind map layout', false);
+                    addElements([child, connector], 'Add mind-map child', true);
+                    setSelectedIds([child.id]);
+                  }}
+                  className="flex items-center justify-center gap-1 rounded-lg border border-[var(--sf-border)] py-1 hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <GitFork className="h-3 w-3" /> + Child (Tab)
+                </button>
+                {primary.mindMap && (
+                  <button
+                    type="button"
+                    data-testid="mindmap-collapse-btn"
+                    onClick={() => {
+                      const toggled = bumpVersion({
+                        ...primary,
+                        mindMap: { ...primary.mindMap!, collapsed: !primary.mindMap!.collapsed },
+                      });
+                      const tempPage = {
+                        ...activePage,
+                        elements: { ...activePage.elements, [primary.id]: toggled },
+                      };
+                      const { nodes, edges } = extractGraphForLayout(tempPage, []);
+                      const mindNodes = nodes.filter((n) => tempPage.elements[n.id]?.mindMap);
+                      const pos = runMindMapLayout(mindNodes, edges);
+                      const laidOut = applyLayoutPositions(tempPage, pos);
+                      updateElements(
+                        [toggled, ...laidOut.filter((u) => u.id !== primary.id)],
+                        toggled.mindMap?.collapsed ? 'Collapse branch' : 'Expand branch',
+                      );
+                    }}
+                    className="rounded-lg border border-[var(--sf-border)] py-1 hover:bg-[var(--sf-surface-muted)]"
+                  >
+                    {primary.mindMap.collapsed ? 'Expand Branch' : 'Collapse'}
+                  </button>
+                )}
+              </div>
+            )}
         </section>
       )}
+
+      {/* Auto-Layout Tools */}
+      <section className="space-y-1.5 border-t border-[var(--sf-border)] pt-2">
+        <div className="flex items-center gap-1 font-semibold text-[var(--sf-text-muted)]">
+          <Network className="h-3.5 w-3.5" />
+          <span>Auto-Layout</span>
+        </div>
+        <div className="grid grid-cols-3 gap-1">
+          {(
+            [
+              ['tidy-tree', 'Tree'],
+              ['org-chart', 'Org'],
+              ['flowchart', 'Flow'],
+              ['grid', 'Grid'],
+              ['radial', 'Radial'],
+            ] as [LayoutAlgorithm, string][]
+          ).map(([algo, label]) => (
+            <button
+              key={algo}
+              type="button"
+              data-testid={`layout-${algo}-btn`}
+              onClick={() => void runAutoLayout(algo)}
+              className="rounded-lg border border-[var(--sf-border)] py-1 text-[11px] font-medium hover:bg-[var(--sf-surface-muted)]"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
     </aside>
   );
 };

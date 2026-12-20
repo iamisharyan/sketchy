@@ -6,6 +6,7 @@ import type {
   SketchElement,
 } from '@/types/elements';
 import type { BinaryAsset } from '@/types/scene';
+import type { SpatialIndex } from '@/core/spatial/rtree';
 import { getRawElementBounds } from '@/core/geometry/bounds';
 import {
   getDiamondVertices,
@@ -14,6 +15,7 @@ import {
   getTriangleVertices,
 } from '@/core/geometry/math';
 import { getLinearWorldPoints } from '@/core/geometry/hitTest';
+import { renderCodeElement, renderMathElement } from './codeMathRenderer';
 import { renderFreehandElement } from './freehandRenderer';
 import {
   buildRoughOptions,
@@ -22,7 +24,10 @@ import {
   getCachedDrawable,
   getRoughGenerator,
 } from './roughRenderer';
+import { renderSwimlaneElement } from './swimlaneRenderer';
+import { renderTableElement } from './tableRenderer';
 import { renderTextBox } from './textRenderer';
+import { renderEmbedElement, renderVectorElement } from './vectorEmbedRenderer';
 
 const imageCache = new Map<string, HTMLImageElement>();
 
@@ -228,8 +233,12 @@ function drawArrowhead(
   ctx.restore();
 }
 
-function renderLinearElement(ctx: CanvasRenderingContext2D, el: LinearElement): void {
-  const pts = getLinearWorldPoints(el);
+function renderLinearElement(
+  ctx: CanvasRenderingContext2D,
+  el: LinearElement,
+  options: RenderContextOptions,
+): void {
+  const pts = getLinearWorldPoints(el, options.elements, options.spatialIndex);
   if (pts.length < 2) return;
 
   ctx.save();
@@ -242,7 +251,8 @@ function renderLinearElement(ctx: CanvasRenderingContext2D, el: LinearElement): 
   const isCurved = el.routingMode === 'curved' && pts.length === 2;
   if (el.roughness > 0 && !isCurved) {
     const gen = getRoughGenerator();
-    const drawable = getCachedDrawable(el, `linear-${pts.length}-${el.routingMode}`, () =>
+    const ptsKey = pts.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join(';');
+    const drawable = getCachedDrawable(el, `linear-${ptsKey}-${el.routingMode}`, () =>
       gen.linearPath(
         pts.map((p) => [p.x, p.y]),
         { ...buildRoughOptions(el), fill: undefined },
@@ -320,6 +330,35 @@ export interface RenderContextOptions {
   editingElementId?: string | null;
   onImageLoad?: () => void;
   theme?: 'light' | 'dark';
+  elements?: Record<string, SketchElement>;
+  spatialIndex?: SpatialIndex;
+}
+
+export function isElementHiddenByMindMap(
+  el: SketchElement,
+  elements?: Record<string, SketchElement>,
+): boolean {
+  if (!elements) return false;
+  let parentId = el.mindMap?.parentId;
+  if (
+    !parentId &&
+    (el.type === 'arrow' || el.type === 'connector') &&
+    el.endBinding?.elementId
+  ) {
+    const target = elements[el.endBinding.elementId];
+    if (target?.mindMap) {
+      return isElementHiddenByMindMap(target, elements);
+    }
+  }
+  const guard = new Set<string>();
+  while (parentId && !guard.has(parentId)) {
+    guard.add(parentId);
+    const parent = elements[parentId];
+    if (!parent || parent.isDeleted) break;
+    if (parent.mindMap?.collapsed) return true;
+    parentId = parent.mindMap?.parentId;
+  }
+  return false;
 }
 
 export function renderElement(
@@ -328,6 +367,7 @@ export function renderElement(
   options: RenderContextOptions,
 ): void {
   if (el.isDeleted || !el.visible) return;
+  if (isElementHiddenByMindMap(el, options.elements)) return;
 
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, el.opacity / 100));
@@ -484,7 +524,7 @@ export function renderElement(
     case 'polyline':
     case 'arrow':
     case 'connector':
-      renderLinearElement(ctx, el);
+      renderLinearElement(ctx, el, options);
       break;
 
     case 'freehand':
@@ -605,12 +645,47 @@ export function renderElement(
       break;
     }
 
-    default: {
-      // Fallback box for any upcoming M2 element until specialized renderers are wired
-      traceRoundedRect(ctx, x, y, w, h, el.cornerRadius || 6);
-      fillAndStrokeCurrentPath(ctx, el);
+    case 'table':
+      renderTableElement(ctx, el);
       break;
-    }
+
+    case 'swimlane':
+      renderSwimlaneElement(ctx, el);
+      break;
+
+    case 'code':
+      renderCodeElement(ctx, el);
+      break;
+
+    case 'math':
+      renderMathElement(ctx, el, options.onImageLoad);
+      break;
+
+    case 'vector':
+      renderVectorElement(ctx, el);
+      break;
+
+    case 'embed':
+      renderEmbedElement(ctx, el);
+      break;
+  }
+
+  // Mind-map collapsed branch pill badge
+  if (el.mindMap?.collapsed) {
+    ctx.save();
+    ctx.shadowColor = 'transparent';
+    const bx = x + w + 10;
+    const by = y + h / 2;
+    ctx.fillStyle = '#4f46e5';
+    ctx.beginPath();
+    ctx.arc(bx, by, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 12px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('+', bx, by + 0.5);
+    ctx.restore();
   }
 
   // Bound text inside containers (if not actively being edited)

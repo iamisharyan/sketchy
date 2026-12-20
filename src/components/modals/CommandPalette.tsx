@@ -25,6 +25,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ extraCommands = 
   const toggleMinimap = useAppStore((s) => s.toggleMinimap);
   const toggleLayersPanel = useAppStore((s) => s.toggleLayersPanel);
   const toggleHistoryPanel = useAppStore((s) => s.toggleHistoryPanel);
+  const toggleLibraryPanel = useAppStore((s) => s.toggleLibraryPanel);
+  const toggleCodePanel = useAppStore((s) => s.toggleCodePanel);
+  const setPdfImportOpen = useAppStore((s) => s.setPdfImportOpen);
+  const setEmbedModalOpen = useAppStore((s) => s.setEmbedModalOpen);
   const setTheme = useAppStore((s) => s.setTheme);
   const resolvedTheme = useAppStore((s) => s.resolvedTheme);
 
@@ -74,6 +78,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ extraCommands = 
       { id: 'view-minimap', label: 'Toggle Minimap', category: 'View', run: () => toggleMinimap() },
       { id: 'view-layers', label: 'Toggle Layers Panel', category: 'Panels', run: () => toggleLayersPanel() },
       { id: 'view-history', label: 'Toggle Visual History Panel', category: 'Panels', run: () => toggleHistoryPanel() },
+      { id: 'view-library', label: 'Toggle Shape & Icon Library (9,352 Icons)', category: 'Panels', run: () => toggleLibraryPanel() },
+      { id: 'view-code', label: 'Toggle Diagram as Code (Mermaid / PlantUML)', category: 'Panels', run: () => toggleCodePanel() },
+      { id: 'tool-table', label: 'Insert Table', category: 'Diagramming', run: () => setActiveTool('table') },
+      { id: 'tool-swimlane', label: 'Draw Swimlanes', category: 'Diagramming', run: () => setActiveTool('swimlane') },
+      { id: 'tool-sticky', label: 'Sticky Note Tool', category: 'Diagramming', shortcut: 'N', run: () => setActiveTool('sticky-note') },
+      { id: 'tool-callout', label: 'Callout Bubble Tool', category: 'Diagramming', run: () => setActiveTool('callout') },
+      { id: 'tool-code', label: 'Insert Code Block', category: 'Diagramming', run: () => setActiveTool('code') },
+      { id: 'tool-math', label: 'Insert LaTeX Math Block', category: 'Diagramming', run: () => setActiveTool('math') },
+      { id: 'tool-embed', label: 'Embed Website / Video', category: 'Media', run: () => setEmbedModalOpen(true) },
+      { id: 'import-pdf', label: 'Import PDF Pages', category: 'Media', run: () => setPdfImportOpen(true) },
       { id: 'page-add', label: 'Add New Page', category: 'Pages', run: () => scene.addPage() },
       { id: 'theme-toggle', label: `Switch to ${resolvedTheme === 'dark' ? 'Light' : 'Dark'} Theme`, category: 'Appearance', run: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark') },
       ...extraCommands,
@@ -88,6 +102,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ extraCommands = 
     setTheme,
     toggleHistoryPanel,
     toggleLayersPanel,
+    toggleLibraryPanel,
+    toggleCodePanel,
+    setPdfImportOpen,
+    setEmbedModalOpen,
     toggleMinimap,
     toggleRulers,
   ]);

@@ -15,9 +15,17 @@ interface AppState {
   showStylePanel: boolean;
   showLayersPanel: boolean;
   showHistoryPanel: boolean;
+  showLibraryPanel: boolean;
+  showCodePanel: boolean;
   commandPaletteOpen: boolean;
   shortcutsModalOpen: boolean;
   exportModalOpen: boolean;
+  imageEditElementId: string | null;
+  mathCodeEditElementId: string | null;
+  pdfImportOpen: boolean;
+  embedModalOpen: boolean;
+  selectedTableCell: { elementId: string; row: number; col: number; endRow?: number; endCol?: number } | null;
+  editingTableCell: { elementId: string; row: number; col: number } | null;
   highContrast: boolean;
   reducedMotion: boolean;
   colorBlindPalette: boolean;
@@ -34,9 +42,17 @@ interface AppState {
   toggleStylePanel: () => void;
   toggleLayersPanel: () => void;
   toggleHistoryPanel: () => void;
+  toggleLibraryPanel: () => void;
+  toggleCodePanel: () => void;
   setCommandPaletteOpen: (open: boolean) => void;
   setShortcutsModalOpen: (open: boolean) => void;
   setExportModalOpen: (open: boolean) => void;
+  setImageEditElementId: (id: string | null) => void;
+  setMathCodeEditElementId: (id: string | null) => void;
+  setPdfImportOpen: (open: boolean) => void;
+  setEmbedModalOpen: (open: boolean) => void;
+  setSelectedTableCell: (cell: { elementId: string; row: number; col: number; endRow?: number; endCol?: number } | null) => void;
+  setEditingTableCell: (cell: { elementId: string; row: number; col: number } | null) => void;
   setHighContrast: (enabled: boolean) => void;
   setReducedMotion: (enabled: boolean) => void;
   setColorBlindPalette: (enabled: boolean) => void;
@@ -57,9 +73,17 @@ export const useAppStore = create<AppState>((set) => ({
   showStylePanel: true,
   showLayersPanel: false,
   showHistoryPanel: false,
+  showLibraryPanel: false,
+  showCodePanel: false,
   commandPaletteOpen: false,
   shortcutsModalOpen: false,
   exportModalOpen: false,
+  imageEditElementId: null,
+  mathCodeEditElementId: null,
+  pdfImportOpen: false,
+  embedModalOpen: false,
+  selectedTableCell: null,
+  editingTableCell: null,
   highContrast: false,
   reducedMotion: false,
   colorBlindPalette: false,
@@ -74,11 +98,43 @@ export const useAppStore = create<AppState>((set) => ({
   toggleRulers: () => set((s) => ({ showRulers: !s.showRulers })),
   toggleMinimap: () => set((s) => ({ showMinimap: !s.showMinimap })),
   toggleStylePanel: () => set((s) => ({ showStylePanel: !s.showStylePanel })),
-  toggleLayersPanel: () => set((s) => ({ showLayersPanel: !s.showLayersPanel })),
-  toggleHistoryPanel: () => set((s) => ({ showHistoryPanel: !s.showHistoryPanel })),
+  toggleLayersPanel: () =>
+    set((s) => ({
+      showLayersPanel: !s.showLayersPanel,
+      showHistoryPanel: false,
+      showLibraryPanel: false,
+      showCodePanel: false,
+    })),
+  toggleHistoryPanel: () =>
+    set((s) => ({
+      showHistoryPanel: !s.showHistoryPanel,
+      showLayersPanel: false,
+      showLibraryPanel: false,
+      showCodePanel: false,
+    })),
+  toggleLibraryPanel: () =>
+    set((s) => ({
+      showLibraryPanel: !s.showLibraryPanel,
+      showLayersPanel: false,
+      showHistoryPanel: false,
+      showCodePanel: false,
+    })),
+  toggleCodePanel: () =>
+    set((s) => ({
+      showCodePanel: !s.showCodePanel,
+      showLayersPanel: false,
+      showHistoryPanel: false,
+      showLibraryPanel: false,
+    })),
   setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
   setShortcutsModalOpen: (shortcutsModalOpen) => set({ shortcutsModalOpen }),
   setExportModalOpen: (exportModalOpen) => set({ exportModalOpen }),
+  setImageEditElementId: (imageEditElementId) => set({ imageEditElementId }),
+  setMathCodeEditElementId: (mathCodeEditElementId) => set({ mathCodeEditElementId }),
+  setPdfImportOpen: (pdfImportOpen) => set({ pdfImportOpen }),
+  setEmbedModalOpen: (embedModalOpen) => set({ embedModalOpen }),
+  setSelectedTableCell: (selectedTableCell) => set({ selectedTableCell }),
+  setEditingTableCell: (editingTableCell) => set({ editingTableCell }),
   setHighContrast: (highContrast) => set({ highContrast }),
   setReducedMotion: (reducedMotion) => set({ reducedMotion }),
   setColorBlindPalette: (colorBlindPalette) => set({ colorBlindPalette }),

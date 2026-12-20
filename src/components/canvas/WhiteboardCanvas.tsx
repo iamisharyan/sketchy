@@ -1,17 +1,24 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Point } from '@/types/elements';
+import { createMindMapChildAndEdge } from '@/core/diagram/mindMapOps';
+import { createTableFromMatrix, parseSpreadsheetText } from '@/core/diagram/tableOps';
+import { SHAPE_LIBRARY_ITEMS } from '@/core/libraries/shapeLibraries';
 import {
   createImageElementFromBlob,
   parseExternalTextToElements,
 } from '@/core/serialization/clipboard';
 import { isExcalidrawJson, importExcalidrawDocument } from '@/core/serialization/excalidraw';
 import { migrateDocument } from '@/core/serialization/migrate';
+import { createImageElementFromPdfPage, renderPdfPages } from '@/core/serialization/pdfImport';
+import { createVectorElementFromSvg } from '@/core/serialization/svgImport';
 import { CanvasEngine } from '@/engine/CanvasEngine';
 import { PointerController } from '@/engine/interaction/PointerController';
 import { useAppStore } from '@/store/useAppStore';
 import { useSceneStore } from '@/store/useSceneStore';
+import { EmbedMediaOverlay } from './EmbedMediaOverlay';
 import { Minimap } from './Minimap';
 import { Rulers } from './Rulers';
+import { TableCellOverlay } from './TableCellOverlay';
 import { TextEditorOverlay } from './TextEditorOverlay';
 
 declare global {
@@ -244,11 +251,60 @@ export const WhiteboardCanvas: React.FC = () => {
         return;
       }
 
+      if (e.key === 'Tab' && scene.selectedIds.length === 1) {
+        const page = scene.getActivePage();
+        const sel = page.elements[scene.selectedIds[0]];
+        if (sel && !sel.isDeleted && !sel.locked && sel.type !== 'arrow' && sel.type !== 'connector' && sel.type !== 'line' && sel.type !== 'table') {
+          e.preventDefault();
+          const { child, connector, allUpdated } = createMindMapChildAndEdge(
+            page,
+            sel,
+            scene.styleDefaults,
+            'Branch',
+          );
+          if (allUpdated.length > 0) scene.updateElements(allUpdated, 'Mind map layout', false);
+          scene.addElements([child, connector], 'Add mind-map child', true);
+          scene.setSelectedIds([child.id]);
+          return;
+        }
+      }
+
       if (e.key === 'Enter') {
         controllerRef.current?.finishPolyline();
         if (scene.selectedIds.length === 1) {
+          const page = scene.getActivePage();
+          const sel = page.elements[scene.selectedIds[0]];
+          if (sel?.mindMap?.parentId) {
+            const parent = page.elements[sel.mindMap.parentId];
+            if (parent && !parent.isDeleted) {
+              e.preventDefault();
+              const { child, connector, allUpdated } = createMindMapChildAndEdge(
+                page,
+                parent,
+                scene.styleDefaults,
+                'Sibling',
+              );
+              if (allUpdated.length > 0) scene.updateElements(allUpdated, 'Mind map layout', false);
+              scene.addElements([child, connector], 'Add mind-map sibling', true);
+              scene.setSelectedIds([child.id]);
+              return;
+            }
+          }
+          if (sel?.type === 'table') {
+            app.setEditingTableCell({ elementId: sel.id, row: 0, col: 0 });
+            return;
+          }
+          if (sel?.type === 'code' || sel?.type === 'math') {
+            app.setMathCodeEditElementId(sel.id);
+            return;
+          }
           scene.setEditingElementId(scene.selectedIds[0]);
         }
+        return;
+      }
+
+      if (e.key === 'F2' && scene.selectedIds.length === 1) {
+        scene.setEditingElementId(scene.selectedIds[0]);
         return;
       }
 
@@ -353,6 +409,37 @@ export const WhiteboardCanvas: React.FC = () => {
           x: (size.width / 2 - page.viewport.x) / page.viewport.zoom,
           y: (size.height / 2 - page.viewport.y) / page.viewport.zoom,
         };
+
+        // 1. Pasted SVG -> Editable VectorElement
+        if (text.trim().startsWith('<svg')) {
+          e.preventDefault();
+          const vecEl = createVectorElementFromSvg(
+            text,
+            page.id,
+            scene.styleDefaults,
+            centerWorld,
+            { size: 160, name: 'Pasted SVG' },
+          );
+          scene.addElement(vecEl, 'Paste SVG vector', true);
+          return;
+        }
+
+        // 2. Pasted Excel / Google Sheets TSV / CSV -> Real Table
+        const matrix = parseSpreadsheetText(text);
+        if (matrix) {
+          e.preventDefault();
+          const tableEl = createTableFromMatrix(
+            matrix,
+            page.id,
+            scene.styleDefaults,
+            centerWorld.x - 160,
+            centerWorld.y - 80,
+          );
+          scene.addElement(tableEl, 'Paste table from spreadsheet', true);
+          useAppStore.getState().showToast(`Pasted ${matrix.length}×${matrix[0].length} table`);
+          return;
+        }
+
         const parsed = parseExternalTextToElements(text, page.id, scene.styleDefaults, centerWorld);
         if (parsed && parsed.elements.length > 0) {
           e.preventDefault();
@@ -379,9 +466,6 @@ export const WhiteboardCanvas: React.FC = () => {
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    const files = Array.from(e.dataTransfer.files);
-    if (files.length === 0) return;
-
     const rect = canvasRef.current?.getBoundingClientRect();
     const vp = useSceneStore.getState().getActivePage().viewport;
     const dropWorld = rect
@@ -389,15 +473,78 @@ export const WhiteboardCanvas: React.FC = () => {
           x: (e.clientX - rect.left - vp.x) / vp.zoom,
           y: (e.clientY - rect.top - vp.y) / vp.zoom,
         }
-      : undefined;
+      : { x: 200, y: 200 };
+
+    // Handle drag from Shape/Icon Library Panel
+    const libPayload = e.dataTransfer.getData('application/x-sketchforge-library');
+    if (libPayload) {
+      try {
+        const data = JSON.parse(libPayload) as {
+          kind: 'shape' | 'icon';
+          id?: string;
+          name?: string;
+          iconId?: string;
+          width?: number;
+          height?: number;
+          body?: string;
+        };
+        const scene = useSceneStore.getState();
+        const page = scene.getActivePage();
+        if (data.kind === 'shape' && data.id) {
+          const item = SHAPE_LIBRARY_ITEMS.find((s) => s.id === data.id);
+          if (item) {
+            scene.addElements(
+              item.instantiate(page.id, scene.styleDefaults, dropWorld),
+              `Drop ${item.name}`,
+              true,
+            );
+          }
+        } else if (data.kind === 'icon' && data.body) {
+          const svg = `<svg viewBox="0 0 ${data.width ?? 24} ${data.height ?? 24}">${data.body}</svg>`;
+          const el = createVectorElementFromSvg(svg, page.id, scene.styleDefaults, dropWorld, {
+            size: 72,
+            name: data.name,
+            iconId: data.iconId,
+          });
+          scene.addElement(el, `Drop icon ${data.name ?? ''}`, true);
+        }
+      } catch {
+        // Ignore malformed library drag
+      }
+      return;
+    }
+
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length === 0) return;
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      if (file.type.startsWith('image/')) {
-        await insertImageFile(
-          file,
-          dropWorld ? { x: dropWorld.x + i * 24, y: dropWorld.y + i * 24 } : undefined,
+      if (file.name.toLowerCase().endsWith('.svg') || file.type === 'image/svg+xml') {
+        const svgText = await file.text();
+        const scene = useSceneStore.getState();
+        const el = createVectorElementFromSvg(
+          svgText,
+          scene.getActivePage().id,
+          scene.styleDefaults,
+          { x: dropWorld.x + i * 24, y: dropWorld.y + i * 24 },
+          { size: 160, name: file.name },
         );
+        scene.addElement(el, 'Import SVG vector', true);
+      } else if (file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf') {
+        const scene = useSceneStore.getState();
+        const page = scene.getActivePage();
+        const res = await renderPdfPages(file);
+        const els = res.rendered.map((p, idx) => {
+          const { element, asset } = createImageElementFromPdfPage(p, page.id, scene.styleDefaults, {
+            x: dropWorld.x + idx * 540,
+            y: dropWorld.y,
+          });
+          scene.addAsset(asset);
+          return element;
+        });
+        if (els.length > 0) scene.addElements(els, 'Import PDF pages', true);
+      } else if (file.type.startsWith('image/')) {
+        await insertImageFile(file, { x: dropWorld.x + i * 24, y: dropWorld.y + i * 24 });
       } else if (file.name.endsWith('.excalidraw') || file.name.endsWith('.json')) {
         const text = await file.text();
         try {
@@ -442,6 +589,8 @@ export const WhiteboardCanvas: React.FC = () => {
       <Rulers width={size.width} height={size.height} cursorScreen={cursorScreen} />
       <Minimap canvasWidth={size.width} canvasHeight={size.height} />
       <TextEditorOverlay />
+      <TableCellOverlay />
+      <EmbedMediaOverlay />
 
       <input
         ref={fileInputRef}

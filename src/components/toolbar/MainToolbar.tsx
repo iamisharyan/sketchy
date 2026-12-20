@@ -2,13 +2,19 @@ import React, { useRef } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
   ArrowRight,
+  ChevronDown,
   Circle,
+  Code2,
+  Columns4,
   Command,
   Diamond,
   Download,
   Eraser,
+  FileText,
   FolderOpen,
   Frame,
+  GitFork,
+  Globe,
   Hand,
   Hexagon,
   Highlighter,
@@ -18,18 +24,24 @@ import {
   Lasso,
   Layers,
   Lock,
+  MessageSquare,
   Minus,
   Moon,
   MousePointer2,
   Paintbrush,
   Pen,
+  PlusSquare,
   Redo2,
+  Shapes,
+  Sigma,
   SlidersHorizontal,
   Sparkles,
   Spline,
   Square,
   Star,
+  StickyNote,
   Sun,
+  Table2,
   Triangle,
   Type,
   Undo2,
@@ -37,10 +49,12 @@ import {
   Waypoints,
 } from 'lucide-react';
 import type { ToolType } from '@/types/tools';
+import { createMindMapRoot } from '@/core/diagram/mindMapOps';
 import { canRedo, canUndo } from '@/core/history/historyManager';
 import { exportToExcalidrawJson, importExcalidrawDocument, isExcalidrawJson } from '@/core/serialization/excalidraw';
 import { migrateDocument } from '@/core/serialization/migrate';
 import { serializeDocument } from '@/core/serialization/sceneSchema';
+import { createVectorElementFromSvg } from '@/core/serialization/svgImport';
 import { Logo } from '@/components/brand/Logo';
 import { useAppStore } from '@/store/useAppStore';
 import { useSceneStore } from '@/store/useSceneStore';
@@ -105,6 +119,12 @@ export const MainToolbar: React.FC = () => {
   const toggleLayersPanel = useAppStore((s) => s.toggleLayersPanel);
   const showHistoryPanel = useAppStore((s) => s.showHistoryPanel);
   const toggleHistoryPanel = useAppStore((s) => s.toggleHistoryPanel);
+  const showLibraryPanel = useAppStore((s) => s.showLibraryPanel);
+  const toggleLibraryPanel = useAppStore((s) => s.toggleLibraryPanel);
+  const showCodePanel = useAppStore((s) => s.showCodePanel);
+  const toggleCodePanel = useAppStore((s) => s.toggleCodePanel);
+  const setPdfImportOpen = useAppStore((s) => s.setPdfImportOpen);
+  const setEmbedModalOpen = useAppStore((s) => s.setEmbedModalOpen);
   const setCommandPaletteOpen = useAppStore((s) => s.setCommandPaletteOpen);
   const setShortcutsModalOpen = useAppStore((s) => s.setShortcutsModalOpen);
   const showToast = useAppStore((s) => s.showToast);
@@ -117,6 +137,7 @@ export const MainToolbar: React.FC = () => {
   const loadDocument = useSceneStore((s) => s.loadDocument);
 
   const importInputRef = useRef<HTMLInputElement>(null);
+  const svgInputRef = useRef<HTMLInputElement>(null);
   const pageHistory = historyByPage[doc.activePageId];
   const undoAvailable = canUndo(pageHistory);
   const redoAvailable = canRedo(pageHistory);
@@ -149,6 +170,20 @@ export const MainToolbar: React.FC = () => {
                 >
                   <FolderOpen className="h-3.5 w-3.5" />
                   Import JSON / .excalidraw
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  onSelect={() => svgInputRef.current?.click()}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <Shapes className="h-3.5 w-3.5" />
+                  Import SVG as Editable Vector
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  onSelect={() => setPdfImportOpen(true)}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  Import PDF Pages
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
                   onSelect={() => {
@@ -195,7 +230,7 @@ export const MainToolbar: React.FC = () => {
             aria-label="Board title"
             value={doc.name}
             onChange={(e) => setBoardName(e.target.value)}
-            className="w-32 rounded-md bg-transparent px-1.5 py-0.5 text-xs font-medium text-[var(--sf-text)] outline-none focus:bg-[var(--sf-surface-muted)] sm:w-40"
+            className="w-20 rounded-md bg-transparent px-1 py-0.5 text-xs font-medium text-[var(--sf-text)] outline-none focus:bg-[var(--sf-surface-muted)] xl:w-32"
           />
 
           <div className="h-5 w-px bg-[var(--sf-border)]" />
@@ -228,7 +263,7 @@ export const MainToolbar: React.FC = () => {
         <nav
           aria-label="Drawing tools"
           role="toolbar"
-          className="sf-panel pointer-events-auto flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-2xl px-1.5 py-1"
+          className="sf-panel pointer-events-auto flex min-w-0 items-center gap-0 overflow-x-auto rounded-2xl px-1 py-1"
         >
           {TOOLS.map((t) => {
             const active = activeTool === t.id;
@@ -241,7 +276,7 @@ export const MainToolbar: React.FC = () => {
                 aria-pressed={active}
                 title={`${t.label}${t.shortcut ? ` (${t.shortcut})` : ''}`}
                 onClick={() => setActiveTool(t.id)}
-                className={`sf-btn relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                className={`sf-btn relative flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg ${
                   active
                     ? 'bg-[var(--sf-accent)] text-white shadow-sm'
                     : 'text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]'
@@ -252,7 +287,102 @@ export const MainToolbar: React.FC = () => {
             );
           })}
 
-          <div className="mx-1 h-5 w-px shrink-0 bg-[var(--sf-border)]" />
+          <div className="mx-0.5 h-5 w-px shrink-0 bg-[var(--sf-border)]" />
+
+          {/* Milestone 2 Diagram & Rich Block Tools Dropdown */}
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button
+                type="button"
+                data-testid="diagram-insert-menu"
+                title="Insert Table, Mind Map, Sticky, Swimlane, Code, Math, Embed"
+                aria-label="More diagram tools"
+                className={`sf-btn flex h-7 shrink-0 items-center gap-0.5 rounded-lg px-1.5 text-[11px] font-medium ${
+                  ['sticky-note', 'callout', 'table', 'swimlane', 'code', 'math', 'embed'].includes(activeTool)
+                    ? 'bg-[var(--sf-accent)] text-white'
+                    : 'text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]'
+                }`}
+              >
+                <PlusSquare className="h-3.5 w-3.5" />
+                <ChevronDown className="h-3 w-3 opacity-70" />
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="center"
+                sideOffset={8}
+                className="sf-panel z-50 min-w-[210px] rounded-xl p-1.5 text-xs"
+              >
+                <DropdownMenu.Item
+                  data-testid="tool-sticky-note"
+                  onSelect={() => setActiveTool('sticky-note')}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <StickyNote className="h-3.5 w-3.5 text-amber-500" /> Sticky Note (N)
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  data-testid="tool-callout"
+                  onSelect={() => setActiveTool('callout')}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <MessageSquare className="h-3.5 w-3.5 text-indigo-500" /> Callout Bubble
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  data-testid="tool-table"
+                  onSelect={() => setActiveTool('table')}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <Table2 className="h-3.5 w-3.5 text-emerald-600" /> Table
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  data-testid="tool-swimlane"
+                  onSelect={() => setActiveTool('swimlane')}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <Columns4 className="h-3.5 w-3.5 text-sky-600" /> Swimlanes
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  data-testid="insert-mindmap-btn"
+                  onSelect={() => {
+                    const scene = useSceneStore.getState();
+                    const page = scene.getActivePage();
+                    const vp = page.viewport;
+                    const cx = (window.innerWidth / 2 - vp.x) / vp.zoom - 90;
+                    const cy = (window.innerHeight / 2 - vp.y) / vp.zoom - 29;
+                    const root = createMindMapRoot(page.id, scene.styleDefaults, cx, cy);
+                    scene.addElement(root, 'New Mind Map', true);
+                    setActiveTool('select');
+                    showToast('Mind Map created! Press Tab for child, Enter for sibling');
+                  }}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <GitFork className="h-3.5 w-3.5 text-purple-600" /> Mind Map Root
+                </DropdownMenu.Item>
+                <DropdownMenu.Separator className="my-1 h-px bg-[var(--sf-border)]" />
+                <DropdownMenu.Item
+                  data-testid="tool-code"
+                  onSelect={() => setActiveTool('code')}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <Code2 className="h-3.5 w-3.5 text-cyan-600" /> Code Block
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  data-testid="tool-math"
+                  onSelect={() => setActiveTool('math')}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <Sigma className="h-3.5 w-3.5 text-rose-600" /> LaTeX Math Block
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  data-testid="tool-embed"
+                  onSelect={() => setEmbedModalOpen(true)}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <Globe className="h-3.5 w-3.5 text-blue-600" /> Embed Website / Video
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
 
           {/* Selection Lasso vs Marquee toggle */}
           <button
@@ -265,7 +395,7 @@ export const MainToolbar: React.FC = () => {
               setSelectionMode(selectionMode === 'lasso' ? 'marquee' : 'lasso');
               setActiveTool('select');
             }}
-            className={`sf-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+            className={`sf-btn flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg ${
               selectionMode === 'lasso'
                 ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
                 : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
@@ -282,7 +412,7 @@ export const MainToolbar: React.FC = () => {
             aria-label="Lock active tool"
             aria-pressed={toolLocked}
             onClick={() => setToolLocked(!toolLocked)}
-            className={`sf-btn flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+            className={`sf-btn flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg ${
               toolLocked
                 ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
                 : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
@@ -342,6 +472,38 @@ export const MainToolbar: React.FC = () => {
             <History className="h-4 w-4" />
           </button>
 
+          <button
+            type="button"
+            onClick={toggleLibraryPanel}
+            aria-pressed={showLibraryPanel}
+            title="Shape & Icon Libraries (9,352 icons)"
+            aria-label="Shape & Icon Libraries"
+            data-testid="toggle-library-panel"
+            className={`sf-btn rounded-lg p-1.5 ${
+              showLibraryPanel
+                ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
+            }`}
+          >
+            <Shapes className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleCodePanel}
+            aria-pressed={showCodePanel}
+            title="Diagram as Code (Mermaid / PlantUML)"
+            aria-label="Diagram as Code"
+            data-testid="toggle-code-panel"
+            className={`sf-btn rounded-lg p-1.5 ${
+              showCodePanel
+                ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
+            }`}
+          >
+            <Code2 className="h-4 w-4" />
+          </button>
+
           <div className="h-5 w-px bg-[var(--sf-border)]" />
 
           <button
@@ -389,6 +551,32 @@ export const MainToolbar: React.FC = () => {
           } catch {
             showToast('Could not parse file');
           }
+          e.target.value = '';
+        }}
+      />
+
+      <input
+        ref={svgInputRef}
+        type="file"
+        accept=".svg,image/svg+xml"
+        className="hidden"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const svgText = await file.text();
+          const scene = useSceneStore.getState();
+          const page = scene.getActivePage();
+          const vp = page.viewport;
+          const center = {
+            x: (window.innerWidth / 2 - vp.x) / vp.zoom,
+            y: (window.innerHeight / 2 - vp.y) / vp.zoom,
+          };
+          const el = createVectorElementFromSvg(svgText, page.id, scene.styleDefaults, center, {
+            size: 160,
+            name: file.name,
+          });
+          scene.addElement(el, 'Import SVG vector', true);
+          showToast('Imported editable SVG vector');
           e.target.value = '';
         }}
       />

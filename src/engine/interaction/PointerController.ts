@@ -5,10 +5,13 @@ import type {
   Point,
   SketchElement,
   StrokePoint,
+  TableElement,
 } from '@/types/elements';
 import type { ToolType } from '@/types/tools';
+import { createDefaultTable, resizeTableDimension } from '@/core/diagram/tableOps';
 import { getCombinedBounds, getElementBounds, normalizeRect, type Bounds } from '@/core/geometry/bounds';
 import {
+  bumpVersion,
   cloneElementsWithNewIds,
   createBaseElementProps,
   getShapeAnchorPoint,
@@ -25,7 +28,11 @@ import {
 } from '@/core/geometry/hitTest';
 import { clamp, distance } from '@/core/geometry/math';
 import { computeSmartGuides, snapValueToGrid } from '@/core/geometry/snap';
+import { applyLayoutPositions, extractGraphForLayout } from '@/core/layout/layoutClient';
+import { runMindMapLayout } from '@/core/layout/algorithms';
 import type { CanvasEngine } from '@/engine/CanvasEngine';
+import { isElementHiddenByMindMap } from '@/engine/renderers/shapeRenderer';
+import { getTableColOffsets, getTableRowOffsets } from '@/engine/renderers/tableRenderer';
 import { useAppStore } from '@/store/useAppStore';
 import { useSceneStore } from '@/store/useSceneStore';
 
@@ -76,6 +83,14 @@ type InteractionMode =
     }
   | {
       kind: 'laser';
+    }
+  | {
+      kind: 'resize-table';
+      table: TableElement;
+      dim: 'col' | 'row';
+      index: number;
+      startCoord: number;
+      startSize: number;
     };
 
 export class PointerController {
@@ -232,6 +247,73 @@ export class PointerController {
     const tool = app.activeTool;
 
     if (tool === 'select') {
+      // 0. Check collapsed mind-map '+' badge clicks
+      for (const id of page.elementOrder) {
+        const el = page.elements[id];
+        if (!el || el.isDeleted || !el.visible || !el.mindMap?.collapsed) continue;
+        const bx = el.x + el.width + 10;
+        const by = el.y + el.height / 2;
+        if (distance(worldPt, { x: bx, y: by }) <= 14 / Math.max(page.viewport.zoom, 0.25)) {
+          const toggled = bumpVersion({
+            ...el,
+            mindMap: { ...el.mindMap, collapsed: false },
+          });
+          const tempPage = { ...page, elements: { ...page.elements, [el.id]: toggled } };
+          const { nodes, edges } = extractGraphForLayout(tempPage, []);
+          const mindNodes = nodes.filter((n) => tempPage.elements[n.id]?.mindMap);
+          const pos = runMindMapLayout(mindNodes, edges);
+          const laidOut = applyLayoutPositions(tempPage, pos);
+          scene.updateElements([toggled, ...laidOut.filter((u) => u.id !== el.id)], 'Expand branch');
+          return;
+        }
+      }
+
+      // 0.5 Check table row/col divider resize when single table is selected
+      if (scene.selectedIds.length === 1) {
+        const selEl = page.elements[scene.selectedIds[0]];
+        if (selEl && selEl.type === 'table' && !selEl.locked) {
+          const xs = getTableColOffsets(selEl);
+          const ys = getTableRowOffsets(selEl);
+          const tol = 6 / Math.max(page.viewport.zoom, 0.25);
+          if (worldPt.y >= selEl.y && worldPt.y <= selEl.y + selEl.height) {
+            for (let c = 0; c < selEl.cols; c++) {
+              const borderX = selEl.x + xs[c + 1];
+              if (Math.abs(worldPt.x - borderX) <= tol) {
+                this.engine.overlay.hiddenStaticIds = new Set([selEl.id]);
+                this.engine.invalidateStatic();
+                this.mode = {
+                  kind: 'resize-table',
+                  table: structuredClone(selEl),
+                  dim: 'col',
+                  index: c,
+                  startCoord: worldPt.x,
+                  startSize: selEl.colWidths[c],
+                };
+                return;
+              }
+            }
+          }
+          if (worldPt.x >= selEl.x && worldPt.x <= selEl.x + selEl.width) {
+            for (let r = 0; r < selEl.rows; r++) {
+              const borderY = selEl.y + ys[r + 1];
+              if (Math.abs(worldPt.y - borderY) <= tol) {
+                this.engine.overlay.hiddenStaticIds = new Set([selEl.id]);
+                this.engine.invalidateStatic();
+                this.mode = {
+                  kind: 'resize-table',
+                  table: structuredClone(selEl),
+                  dim: 'row',
+                  index: r,
+                  startCoord: worldPt.y,
+                  startSize: selEl.rowHeights[r],
+                };
+                return;
+              }
+            }
+          }
+        }
+      }
+
       // 1. Check transform handles on current selection
       if (scene.selectedIds.length > 0) {
         const selectedEls = scene.selectedIds
@@ -283,7 +365,45 @@ export class PointerController {
         page.viewport.zoom,
       );
 
-      if (hit) {
+      if (hit && !isElementHiddenByMindMap(hit, page.elements)) {
+        if ((e.ctrlKey || e.metaKey) && hit.link) {
+          window.open(hit.link, '_blank', 'noopener,noreferrer');
+          return;
+        }
+
+        if (hit.type === 'table') {
+          const xs = getTableColOffsets(hit);
+          const ys = getTableRowOffsets(hit);
+          const lx = worldPt.x - hit.x;
+          const ly = worldPt.y - hit.y;
+          let hitCol = 0;
+          let hitRow = 0;
+          for (let c = 0; c < hit.cols; c++) {
+            if (lx >= xs[c] && lx <= xs[c + 1]) {
+              hitCol = c;
+              break;
+            }
+          }
+          for (let r = 0; r < hit.rows; r++) {
+            if (ly >= ys[r] && ly <= ys[r + 1]) {
+              hitRow = r;
+              break;
+            }
+          }
+          if (e.shiftKey && app.selectedTableCell?.elementId === hit.id) {
+            app.setSelectedTableCell({
+              ...app.selectedTableCell,
+              endRow: hitRow,
+              endCol: hitCol,
+            });
+          } else {
+            app.setSelectedTableCell({ elementId: hit.id, row: hitRow, col: hitCol });
+          }
+        } else {
+          app.setSelectedTableCell(null);
+          app.setEditingTableCell(null);
+        }
+
         let nextSelected = scene.selectedIds;
         if (e.shiftKey) {
           if (nextSelected.includes(hit.id)) {
@@ -300,6 +420,30 @@ export class PointerController {
         const movingEls = effectiveIds
           .map((id) => page.elements[id])
           .filter((el): el is SketchElement => Boolean(el && !el.locked));
+
+        // When dragging a Frame, automatically include contained non-frame elements inside it
+        if (!e.altKey) {
+          const movingIdSet = new Set(movingEls.map((m) => m.id));
+          for (const m of [...movingEls]) {
+            if (m.type === 'frame') {
+              for (const cid of page.elementOrder) {
+                if (movingIdSet.has(cid)) continue;
+                const cand = page.elements[cid];
+                if (!cand || cand.isDeleted || cand.locked || cand.type === 'frame') continue;
+                const cb = getElementBounds(cand);
+                if (
+                  cb.cx >= m.x &&
+                  cb.cx <= m.x + m.width &&
+                  cb.cy >= m.y &&
+                  cb.cy <= m.y + m.height
+                ) {
+                  movingEls.push(cand);
+                  movingIdSet.add(cid);
+                }
+              }
+            }
+          }
+        }
 
         if (movingEls.length > 0) {
           if (e.altKey) {
@@ -369,6 +513,68 @@ export class PointerController {
 
     if (tool === 'image') {
       this.onTriggerImagePicker?.(worldPt);
+      return;
+    }
+
+    if (tool === 'embed') {
+      app.setEmbedModalOpen(true);
+      if (!app.toolLocked) app.setActiveTool('select');
+      return;
+    }
+
+    if (tool === 'table') {
+      const tableEl = createDefaultTable(page.id, scene.styleDefaults, worldPt.x, worldPt.y, 3, 3);
+      scene.addElement(tableEl, 'Insert table', true);
+      app.setSelectedTableCell({ elementId: tableEl.id, row: 0, col: 0 });
+      if (!app.toolLocked) app.setActiveTool('select');
+      return;
+    }
+
+    if (tool === 'code') {
+      const style = scene.styleDefaults;
+      const codeEl: SketchElement = {
+        ...createBaseElementProps(page.id, style, {
+          x: worldPt.x,
+          y: worldPt.y,
+          width: 340,
+          height: 160,
+          fillColor: '#0f172a',
+          fillStyle: 'solid',
+          strokeColor: '#334155',
+          roughness: 0,
+        }),
+        type: 'code',
+        code: 'function greet(name: string) {\n  return `Hello, ${name}!`;\n}',
+        language: 'typescript',
+        showLineNumbers: true,
+        theme: 'dark',
+      };
+      scene.addElement(codeEl, 'Add code block', true);
+      app.setMathCodeEditElementId(codeEl.id);
+      if (!app.toolLocked) app.setActiveTool('select');
+      return;
+    }
+
+    if (tool === 'math') {
+      const style = scene.styleDefaults;
+      const mathEl: SketchElement = {
+        ...createBaseElementProps(page.id, style, {
+          x: worldPt.x,
+          y: worldPt.y,
+          width: 260,
+          height: 90,
+          fillColor: '#ffffff',
+          fillStyle: 'solid',
+          strokeColor: '#1e293b',
+          roughness: 0,
+        }),
+        type: 'math',
+        latex: '\\int_{0}^{\\infty} e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}',
+        fontSize: 22,
+      };
+      scene.addElement(mathEl, 'Add math block', true);
+      app.setMathCodeEditElementId(mathEl.id);
+      if (!app.toolLocked) app.setActiveTool('select');
       return;
     }
 
@@ -534,6 +740,22 @@ export class PointerController {
           ...base,
           type: 'callout',
           tailPoint: { x: 20, y: 120 },
+        };
+      case 'swimlane':
+        return {
+          ...base,
+          type: 'swimlane',
+          title: 'Process Swimlanes',
+          orientation: 'horizontal',
+          fillColor: '#ffffff',
+          fillStyle: 'solid',
+          strokeColor: '#475569',
+          roughness: 0,
+          lanes: [
+            { id: 'lane-1', title: 'Frontend', size: 1 },
+            { id: 'lane-2', title: 'API / Auth', size: 1 },
+            { id: 'lane-3', title: 'Database', size: 1 },
+          ],
         };
       case 'line':
         return {
@@ -872,6 +1094,22 @@ export class PointerController {
         return;
       }
 
+      case 'resize-table': {
+        const delta =
+          this.mode.dim === 'col'
+            ? worldPt.x - this.mode.startCoord
+            : worldPt.y - this.mode.startCoord;
+        const resized = resizeTableDimension(
+          this.mode.table,
+          this.mode.dim,
+          this.mode.index,
+          this.mode.startSize + delta,
+        );
+        this.engine.overlay.transientElements = [resized];
+        this.engine.requestRender();
+        return;
+      }
+
       case 'idle': {
         if (useAppStore.getState().activeTool === 'connector' || useAppStore.getState().activeTool === 'arrow') {
           const snap = this.findClosestAnchor(worldPt, new Set());
@@ -985,6 +1223,19 @@ export class PointerController {
         return;
       }
 
+      case 'resize-table': {
+        const updated = this.engine.overlay.transientElements;
+        this.mode = { kind: 'idle' };
+        this.engine.overlay.transientElements = [];
+        this.engine.overlay.hiddenStaticIds.clear();
+        if (updated.length > 0) {
+          scene.updateElements(updated, 'Resize table');
+        } else {
+          this.engine.invalidateStatic();
+        }
+        return;
+      }
+
       case 'draw-shape': {
         const { draft } = this.mode;
         this.mode = { kind: 'idle' };
@@ -1009,8 +1260,18 @@ export class PointerController {
           scene.addElement(draft, `Add ${draft.type}`, true);
         } else {
           if (draft.width < 6 && draft.height < 6) {
-            draft.width = draft.type === 'frame' ? 420 : draft.type === 'sticky-note' ? 180 : 140;
-            draft.height = draft.type === 'frame' ? 280 : draft.type === 'sticky-note' ? 180 : 90;
+            draft.width =
+              draft.type === 'frame' || draft.type === 'swimlane'
+                ? 480
+                : draft.type === 'sticky-note'
+                  ? 180
+                  : 140;
+            draft.height =
+              draft.type === 'frame' || draft.type === 'swimlane'
+                ? 300
+                : draft.type === 'sticky-note'
+                  ? 180
+                  : 90;
             if (draft.type === 'callout') {
               draft.tailPoint = { x: 35, y: 118 };
             }
@@ -1092,6 +1353,48 @@ export class PointerController {
     );
 
     if (hit && !hit.locked) {
+      if (hit.type === 'table') {
+        const xs = getTableColOffsets(hit);
+        const ys = getTableRowOffsets(hit);
+        const lx = worldPt.x - hit.x;
+        const ly = worldPt.y - hit.y;
+        let hitCol = 0;
+        let hitRow = 0;
+        for (let c = 0; c < hit.cols; c++) {
+          if (lx >= xs[c] && lx <= xs[c + 1]) {
+            hitCol = c;
+            break;
+          }
+        }
+        for (let r = 0; r < hit.rows; r++) {
+          if (ly >= ys[r] && ly <= ys[r + 1]) {
+            hitRow = r;
+            break;
+          }
+        }
+        scene.setSelectedIds([hit.id]);
+        app.setSelectedTableCell({ elementId: hit.id, row: hitRow, col: hitCol });
+        app.setEditingTableCell({ elementId: hit.id, row: hitRow, col: hitCol });
+        return;
+      }
+
+      if (hit.type === 'code' || hit.type === 'math') {
+        scene.setSelectedIds([hit.id]);
+        app.setMathCodeEditElementId(hit.id);
+        return;
+      }
+
+      if (hit.type === 'image') {
+        scene.setSelectedIds([hit.id]);
+        app.setImageEditElementId(hit.id);
+        return;
+      }
+
+      if (hit.type === 'embed') {
+        scene.updateElements([{ ...hit, interactive: !hit.interactive }], 'Toggle embed preview');
+        return;
+      }
+
       if (
         hit.type === 'text' ||
         hit.type === 'rectangle' ||

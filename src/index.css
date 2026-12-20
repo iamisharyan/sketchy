@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-hand: "Patrick Hand", "Caveat", cursive, sans-serif;
+  --font-serif: "Merriweather", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --sf-bg: #f8fafc;
+  --sf-surface: rgba(255, 255, 255, 0.94);
+  --sf-surface-solid: #ffffff;
+  --sf-surface-muted: #f1f5f9;
+  --sf-border: #e2e8f0;
+  --sf-text: #0f172a;
+  --sf-text-muted: #64748b;
+  --sf-accent: #4f46e5;
+  --sf-accent-hover: #4338ca;
+  --sf-accent-soft: #eef2ff;
+  --sf-danger: #dc2626;
+  --sf-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.14), 0 2px 8px -2px rgba(15, 23, 42, 0.08);
+}
+
+.dark {
+  --sf-bg: #0f172a;
+  --sf-surface: rgba(30, 41, 59, 0.94);
+  --sf-surface-solid: #1e293b;
+  --sf-surface-muted: #334155;
+  --sf-border: #334155;
+  --sf-text: #f8fafc;
+  --sf-text-muted: #94a3b8;
+  --sf-accent: #818cf8;
+  --sf-accent-hover: #6366f1;
+  --sf-accent-soft: rgba(99, 102, 241, 0.2);
+  --sf-danger: #f87171;
+  --sf-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.5), 0 2px 8px -2px rgba(0, 0, 0, 0.35);
+}
+
+.high-contrast {
+  --sf-border: #000000;
+  --sf-text: #000000;
+  --sf-accent: #0000ee;
+}
+
+.dark.high-contrast {
+  --sf-bg: #000000;
+  --sf-surface: #0a0a0a;
+  --sf-surface-solid: #0a0a0a;
+  --sf-border: #ffffff;
+  --sf-text: #ffffff;
+  --sf-accent: #ffff00;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--sf-bg);
+  color: var(--sf-text);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.sf-panel {
+  background: var(--sf-surface);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--sf-border);
+  box-shadow: var(--sf-shadow);
+  color: var(--sf-text);
+}
+
+.sf-btn {
+  transition: background-color 140ms ease, color 140ms ease, transform 100ms ease, border-color 140ms ease;
+}
+
+.sf-btn:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-btn,
+  .sf-animate {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
+}

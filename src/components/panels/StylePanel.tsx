@@ -1,0 +1,619 @@
+import React from 'react';
+import * as Slider from '@radix-ui/react-slider';
+import * as Switch from '@radix-ui/react-switch';
+import {
+  AlignCenter,
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignLeft,
+  AlignRight,
+  AlignStartHorizontal,
+  AlignStartVertical,
+  ArrowDown,
+  ArrowDownToLine,
+  ArrowUp,
+  ArrowUpToLine,
+  Columns3,
+  Copy,
+  FlipHorizontal,
+  FlipVertical,
+  Group,
+  Lock,
+  RotateCw,
+  Rows3,
+  Trash2,
+  Ungroup,
+} from 'lucide-react';
+import type { ArrowheadType, FillStyle, RoutingMode, StrokeStyle } from '@/types/elements';
+import { bumpVersion } from '@/core/geometry/elementOps';
+import { BUILTIN_FONTS, GOOGLE_FONT_CATALOG } from '@/engine/renderers/fontUtils';
+import { useAppStore } from '@/store/useAppStore';
+import { useSceneStore } from '@/store/useSceneStore';
+
+const STANDARD_STROKES = ['#1e293b', '#dc2626', '#16a34a', '#2563eb', '#d97706', '#9333ea', '#0891b2'];
+const STANDARD_FILLS = ['transparent', '#ffffff', '#e0e7ff', '#fef08a', '#dcfce7', '#fee2e2', '#f3e8ff', '#cffafe'];
+const COLORBLIND_SWATCHES = ['#000000', '#E69F00', '#56B4E9', '#009E73', '#F0E442', '#0072B2', '#D55E00', '#CC79A7'];
+
+const FILL_STYLES: { id: FillStyle; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'solid', label: 'Solid' },
+  { id: 'hachure', label: 'Sketch' },
+  { id: 'cross-hatch', label: 'Cross' },
+  { id: 'dots', label: 'Dots' },
+  { id: 'gradient', label: 'Grad' },
+];
+
+const ARROWHEADS: { id: ArrowheadType; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'arrow', label: 'Arrow' },
+  { id: 'triangle', label: 'Triangle' },
+  { id: 'dot', label: 'Dot' },
+  { id: 'diamond', label: 'Diamond' },
+  { id: 'bar', label: 'Bar' },
+];
+
+export const StylePanel: React.FC = () => {
+  const showStylePanel = useAppStore((s) => s.showStylePanel);
+  const colorBlindPalette = useAppStore((s) => s.colorBlindPalette);
+  const activeTool = useAppStore((s) => s.activeTool);
+
+  const styleDefaults = useSceneStore((s) => s.styleDefaults);
+  const selectedIds = useSceneStore((s) => s.selectedIds);
+  const activePage = useSceneStore((s) =>
+    s.document.pages.find((p) => p.id === s.document.activePageId) ?? s.document.pages[0],
+  );
+  const applyStyle = useSceneStore((s) => s.applyStyleToSelection);
+  const updateElements = useSceneStore((s) => s.updateElements);
+  const alignSelected = useSceneStore((s) => s.alignSelected);
+  const distributeSelected = useSceneStore((s) => s.distributeSelected);
+  const reorderSelected = useSceneStore((s) => s.reorderSelected);
+  const flipSelected = useSceneStore((s) => s.flipSelected);
+  const groupSelected = useSceneStore((s) => s.groupSelected);
+  const ungroupSelected = useSceneStore((s) => s.ungroupSelected);
+  const toggleLockSelected = useSceneStore((s) => s.toggleLockSelected);
+  const duplicateSelected = useSceneStore((s) => s.duplicateSelected);
+  const deleteElements = useSceneStore((s) => s.deleteElements);
+
+  if (!showStylePanel) return null;
+
+  const selectedEls = selectedIds
+    .map((id) => activePage.elements[id])
+    .filter((el): el is NonNullable<typeof el> => Boolean(el && !el.isDeleted));
+  const primary = selectedEls[0];
+
+  const strokeColor = primary?.strokeColor ?? styleDefaults.strokeColor;
+  const fillColor = primary?.fillColor ?? styleDefaults.fillColor;
+  const fillStyle = primary?.fillStyle ?? styleDefaults.fillStyle;
+  const strokeWidth = primary?.strokeWidth ?? styleDefaults.strokeWidth;
+  const strokeStyle = primary?.strokeStyle ?? styleDefaults.strokeStyle;
+  const roughness = primary?.roughness ?? styleDefaults.roughness;
+  const opacity = primary?.opacity ?? styleDefaults.opacity;
+  const cornerRadius = primary?.cornerRadius ?? styleDefaults.cornerRadius;
+  const shadowEnabled = primary?.shadow?.enabled ?? styleDefaults.shadow.enabled;
+  const fontFamily =
+    primary?.type === 'text'
+      ? primary.fontFamily
+      : primary?.boundText?.fontFamily ?? styleDefaults.fontFamily;
+  const fontSize =
+    primary?.type === 'text'
+      ? primary.fontSize
+      : primary?.boundText?.fontSize ?? styleDefaults.fontSize;
+  const textAlign =
+    primary?.type === 'text'
+      ? primary.textAlign
+      : primary?.boundText?.textAlign ?? styleDefaults.textAlign;
+
+  const isLinearSelected =
+    primary?.type === 'arrow' ||
+    primary?.type === 'connector' ||
+    primary?.type === 'line' ||
+    primary?.type === 'polyline' ||
+    activeTool === 'arrow' ||
+    activeTool === 'connector' ||
+    activeTool === 'line';
+
+  const strokeSwatches = colorBlindPalette ? COLORBLIND_SWATCHES : STANDARD_STROKES;
+  const fillSwatches = colorBlindPalette
+    ? ['transparent', '#ffffff', ...COLORBLIND_SWATCHES.slice(1, 7)]
+    : STANDARD_FILLS;
+
+  return (
+    <aside
+      data-testid="style-panel"
+      aria-label="Style Inspector"
+      className="sf-panel pointer-events-auto fixed top-20 bottom-16 left-7 z-20 flex w-60 flex-col gap-3 overflow-y-auto rounded-2xl p-3 text-xs"
+    >
+      {/* Stroke Color */}
+      <section>
+        <div className="mb-1.5 flex items-center justify-between font-semibold text-[var(--sf-text-muted)]">
+          <span>Stroke</span>
+          <input
+            type="color"
+            aria-label="Custom stroke color"
+            value={strokeColor === 'transparent' ? '#1e293b' : strokeColor}
+            onChange={(e) => applyStyle({ strokeColor: e.target.value })}
+            className="h-5 w-6 cursor-pointer rounded border border-[var(--sf-border)] bg-transparent p-0"
+          />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {strokeSwatches.map((color) => (
+            <button
+              key={color}
+              type="button"
+              aria-label={`Stroke ${color}`}
+              onClick={() => applyStyle({ strokeColor: color })}
+              style={{ backgroundColor: color }}
+              className={`h-5 w-5 rounded-full border transition-transform ${
+                strokeColor === color
+                  ? 'scale-110 ring-2 ring-[var(--sf-accent)] ring-offset-1'
+                  : 'border-black/15 hover:scale-105'
+              }`}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* Fill Color & Style */}
+      <section>
+        <div className="mb-1.5 flex items-center justify-between font-semibold text-[var(--sf-text-muted)]">
+          <span>Fill</span>
+          <input
+            type="color"
+            aria-label="Custom fill color"
+            value={fillColor === 'transparent' ? '#e0e7ff' : fillColor}
+            onChange={(e) =>
+              applyStyle({
+                fillColor: e.target.value,
+                fillStyle: fillStyle === 'none' ? 'solid' : fillStyle,
+              })
+            }
+            className="h-5 w-6 cursor-pointer rounded border border-[var(--sf-border)] bg-transparent p-0"
+          />
+        </div>
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {fillSwatches.map((color) => (
+            <button
+              key={color}
+              type="button"
+              aria-label={`Fill ${color}`}
+              onClick={() =>
+                applyStyle({
+                  fillColor: color,
+                  fillStyle: color === 'transparent' ? 'none' : fillStyle === 'none' ? 'solid' : fillStyle,
+                })
+              }
+              style={{
+                backgroundColor: color === 'transparent' ? '#ffffff' : color,
+                backgroundImage:
+                  color === 'transparent'
+                    ? 'linear-gradient(45deg, #cbd5e1 25%, transparent 25%, transparent 75%, #cbd5e1 75%), linear-gradient(45deg, #cbd5e1 25%, transparent 25%, transparent 75%, #cbd5e1 75%)'
+                    : undefined,
+                backgroundSize: color === 'transparent' ? '8px 8px' : undefined,
+                backgroundPosition: color === 'transparent' ? '0 0, 4px 4px' : undefined,
+              }}
+              className={`h-5 w-5 rounded-full border transition-transform ${
+                fillColor === color
+                  ? 'scale-110 ring-2 ring-[var(--sf-accent)] ring-offset-1'
+                  : 'border-black/15 hover:scale-105'
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="grid grid-cols-3 gap-1">
+          {FILL_STYLES.map((fs) => (
+            <button
+              key={fs.id}
+              type="button"
+              data-testid={`fill-style-${fs.id}`}
+              onClick={() => applyStyle({ fillStyle: fs.id })}
+              className={`rounded-lg border px-1.5 py-1 text-[11px] font-medium ${
+                fillStyle === fs.id
+                  ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                  : 'border-[var(--sf-border)] hover:bg-[var(--sf-surface-muted)]'
+              }`}
+            >
+              {fs.label}
+            </button>
+          ))}
+        </div>
+
+        {fillStyle === 'gradient' && (
+          <div className="mt-2 flex items-center gap-2 rounded-lg bg-[var(--sf-surface-muted)] p-1.5">
+            <input
+              type="color"
+              aria-label="Gradient start color"
+              value={styleDefaults.gradient.stops[0]?.color ?? '#6366f1'}
+              onChange={(e) => {
+                const nextGrad = structuredClone(primary?.gradient ?? styleDefaults.gradient);
+                nextGrad.stops[0] = { offset: 0, color: e.target.value };
+                applyStyle({ gradient: nextGrad });
+              }}
+              className="h-5 w-6 cursor-pointer rounded"
+            />
+            <span className="text-[10px] text-[var(--sf-text-muted)]">→</span>
+            <input
+              type="color"
+              aria-label="Gradient end color"
+              value={styleDefaults.gradient.stops[1]?.color ?? '#06b6d4'}
+              onChange={(e) => {
+                const nextGrad = structuredClone(primary?.gradient ?? styleDefaults.gradient);
+                nextGrad.stops[1] = { offset: 1, color: e.target.value };
+                applyStyle({ gradient: nextGrad });
+              }}
+              className="h-5 w-6 cursor-pointer rounded"
+            />
+            <input
+              type="number"
+              aria-label="Gradient angle"
+              min={0}
+              max={360}
+              value={primary?.gradient?.angle ?? styleDefaults.gradient.angle}
+              onChange={(e) => {
+                const nextGrad = structuredClone(primary?.gradient ?? styleDefaults.gradient);
+                nextGrad.angle = Number(e.target.value) || 0;
+                applyStyle({ gradient: nextGrad });
+              }}
+              className="w-12 rounded border border-[var(--sf-border)] bg-[var(--sf-surface-solid)] px-1 py-0.5 text-center text-[11px]"
+            />
+            <span className="text-[10px]">°</span>
+          </div>
+        )}
+      </section>
+
+      {/* Stroke Width & Style */}
+      <section>
+        <div className="mb-1 flex items-center justify-between font-semibold text-[var(--sf-text-muted)]">
+          <span>Stroke Width</span>
+          <span className="font-mono">{strokeWidth}px</span>
+        </div>
+        <div className="mb-2 grid grid-cols-4 gap-1">
+          {[1, 2, 4, 8].map((w) => (
+            <button
+              key={w}
+              type="button"
+              onClick={() => applyStyle({ strokeWidth: w })}
+              className={`rounded-lg border py-1 text-[11px] font-medium ${
+                strokeWidth === w
+                  ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                  : 'border-[var(--sf-border)] hover:bg-[var(--sf-surface-muted)]'
+              }`}
+            >
+              {w}px
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-3 gap-1">
+          {(['solid', 'dashed', 'dotted'] as StrokeStyle[]).map((ss) => (
+            <button
+              key={ss}
+              type="button"
+              onClick={() => applyStyle({ strokeStyle: ss })}
+              className={`rounded-lg border py-1 text-[11px] capitalize ${
+                strokeStyle === ss
+                  ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                  : 'border-[var(--sf-border)] hover:bg-[var(--sf-surface-muted)]'
+              }`}
+            >
+              {ss}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Roughness, Opacity, Radius */}
+      <section className="space-y-2.5">
+        <div>
+          <div className="mb-1 flex items-center justify-between text-[var(--sf-text-muted)]">
+            <span className="font-semibold">Roughness</span>
+            <span className="font-mono">{roughness === 0 ? 'Crisp (0)' : roughness.toFixed(1)}</span>
+          </div>
+          <Slider.Root
+            value={[roughness]}
+            min={0}
+            max={3.5}
+            step={0.2}
+            onValueChange={([v]) => applyStyle({ roughness: v })}
+            aria-label="Roughness"
+            className="relative flex h-4 w-full touch-none items-center select-none"
+          >
+            <Slider.Track className="relative h-1.5 grow rounded-full bg-[var(--sf-surface-muted)]">
+              <Slider.Range className="absolute h-full rounded-full bg-[var(--sf-accent)]" />
+            </Slider.Track>
+            <Slider.Thumb className="block h-3.5 w-3.5 rounded-full border border-[var(--sf-accent)] bg-white shadow focus:outline-none" />
+          </Slider.Root>
+        </div>
+
+        <div>
+          <div className="mb-1 flex items-center justify-between text-[var(--sf-text-muted)]">
+            <span className="font-semibold">Opacity</span>
+            <span className="font-mono">{opacity}%</span>
+          </div>
+          <Slider.Root
+            value={[opacity]}
+            min={10}
+            max={100}
+            step={5}
+            onValueChange={([v]) => applyStyle({ opacity: v })}
+            aria-label="Opacity"
+            className="relative flex h-4 w-full touch-none items-center select-none"
+          >
+            <Slider.Track className="relative h-1.5 grow rounded-full bg-[var(--sf-surface-muted)]">
+              <Slider.Range className="absolute h-full rounded-full bg-[var(--sf-accent)]" />
+            </Slider.Track>
+            <Slider.Thumb className="block h-3.5 w-3.5 rounded-full border border-[var(--sf-accent)] bg-white shadow focus:outline-none" />
+          </Slider.Root>
+        </div>
+
+        <div>
+          <div className="mb-1 flex items-center justify-between text-[var(--sf-text-muted)]">
+            <span className="font-semibold">Corner Radius</span>
+            <span className="font-mono">{cornerRadius}px</span>
+          </div>
+          <Slider.Root
+            value={[cornerRadius]}
+            min={0}
+            max={48}
+            step={2}
+            onValueChange={([v]) => applyStyle({ cornerRadius: v })}
+            aria-label="Corner radius"
+            className="relative flex h-4 w-full touch-none items-center select-none"
+          >
+            <Slider.Track className="relative h-1.5 grow rounded-full bg-[var(--sf-surface-muted)]">
+              <Slider.Range className="absolute h-full rounded-full bg-[var(--sf-accent)]" />
+            </Slider.Track>
+            <Slider.Thumb className="block h-3.5 w-3.5 rounded-full border border-[var(--sf-accent)] bg-white shadow focus:outline-none" />
+          </Slider.Root>
+        </div>
+
+        <div className="flex items-center justify-between pt-0.5">
+          <span className="font-semibold text-[var(--sf-text-muted)]">Drop Shadow</span>
+          <Switch.Root
+            checked={shadowEnabled}
+            onCheckedChange={(checked) =>
+              applyStyle({
+                shadow: { ...styleDefaults.shadow, enabled: checked },
+              })
+            }
+            aria-label="Toggle drop shadow"
+            className="relative h-5 w-9 rounded-full bg-[var(--sf-surface-muted)] transition-colors data-[state=checked]:bg-[var(--sf-accent)]"
+          >
+            <Switch.Thumb className="block h-4 w-4 translate-x-0.5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-4" />
+          </Switch.Root>
+        </div>
+      </section>
+
+      {/* Polygon / Star Controls */}
+      {(primary?.type === 'polygon' || activeTool === 'polygon') && (
+        <section className="flex items-center justify-between">
+          <span className="font-semibold text-[var(--sf-text-muted)]">Sides</span>
+          <input
+            type="number"
+            min={3}
+            max={12}
+            value={primary?.type === 'polygon' ? primary.sides : styleDefaults.polygonSides}
+            onChange={(e) => applyStyle({ polygonSides: Math.max(3, Math.min(12, Number(e.target.value))) })}
+            className="w-14 rounded border border-[var(--sf-border)] bg-[var(--sf-surface-solid)] px-1.5 py-0.5 text-center"
+          />
+        </section>
+      )}
+      {(primary?.type === 'star' || activeTool === 'star') && (
+        <section className="flex items-center justify-between">
+          <span className="font-semibold text-[var(--sf-text-muted)]">Star Points</span>
+          <input
+            type="number"
+            min={3}
+            max={12}
+            value={primary?.type === 'star' ? primary.pointsCount : styleDefaults.starPoints}
+            onChange={(e) => applyStyle({ starPoints: Math.max(3, Math.min(12, Number(e.target.value))) })}
+            className="w-14 rounded border border-[var(--sf-border)] bg-[var(--sf-surface-solid)] px-1.5 py-0.5 text-center"
+          />
+        </section>
+      )}
+
+      {/* Typography & Google Fonts */}
+      <section className="space-y-1.5 border-t border-[var(--sf-border)] pt-2">
+        <div className="font-semibold text-[var(--sf-text-muted)]">Typography</div>
+        <div className="grid grid-cols-4 gap-1">
+          {BUILTIN_FONTS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => applyStyle({ fontFamily: f.id })}
+              className={`rounded-lg border py-1 text-[11px] ${
+                fontFamily === f.id
+                  ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                  : 'border-[var(--sf-border)] hover:bg-[var(--sf-surface-muted)]'
+              }`}
+            >
+              {f.id === 'hand' ? 'Hand' : f.id === 'sans' ? 'Sans' : f.id === 'serif' ? 'Serif' : 'Mono'}
+            </button>
+          ))}
+        </div>
+
+        <select
+          aria-label="Google Font picker"
+          value={GOOGLE_FONT_CATALOG.includes(fontFamily) ? fontFamily : ''}
+          onChange={(e) => {
+            if (e.target.value) applyStyle({ fontFamily: e.target.value });
+          }}
+          className="w-full rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-solid)] px-2 py-1 text-[11px]"
+        >
+          <option value="">Google Fonts picker...</option>
+          {GOOGLE_FONT_CATALOG.map((gf) => (
+            <option key={gf} value={gf}>
+              {gf}
+            </option>
+          ))}
+        </select>
+
+        <div className="flex items-center gap-1">
+          <input
+            type="number"
+            aria-label="Font size"
+            min={8}
+            max={96}
+            value={fontSize}
+            onChange={(e) => applyStyle({ fontSize: Math.max(8, Number(e.target.value) || 16) })}
+            className="w-14 rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-solid)] px-1.5 py-1 text-center"
+          />
+          <div className="flex flex-1 gap-1">
+            {(['left', 'center', 'right'] as const).map((al) => (
+              <button
+                key={al}
+                type="button"
+                aria-label={`Align text ${al}`}
+                onClick={() => applyStyle({ textAlign: al })}
+                className={`flex flex-1 items-center justify-center rounded-lg border py-1 ${
+                  textAlign === al
+                    ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                    : 'border-[var(--sf-border)] hover:bg-[var(--sf-surface-muted)]'
+                }`}
+              >
+                {al === 'left' ? (
+                  <AlignLeft className="h-3.5 w-3.5" />
+                ) : al === 'center' ? (
+                  <AlignCenter className="h-3.5 w-3.5" />
+                ) : (
+                  <AlignRight className="h-3.5 w-3.5" />
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Connector / Arrowheads */}
+      {isLinearSelected && (
+        <section className="space-y-1.5 border-t border-[var(--sf-border)] pt-2">
+          <div className="font-semibold text-[var(--sf-text-muted)]">Arrow &amp; Routing</div>
+          <div className="grid grid-cols-3 gap-1">
+            {(['straight', 'curved', 'elbow'] as RoutingMode[]).map((rm) => (
+              <button
+                key={rm}
+                type="button"
+                onClick={() => applyStyle({ routingMode: rm })}
+                className={`rounded-lg border py-1 text-[11px] capitalize ${
+                  (primary && 'routingMode' in primary ? primary.routingMode : styleDefaults.routingMode) === rm
+                    ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                    : 'border-[var(--sf-border)] hover:bg-[var(--sf-surface-muted)]'
+                }`}
+              >
+                {rm}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <select
+              aria-label="Start arrowhead"
+              value={
+                primary && 'startArrowhead' in primary
+                  ? primary.startArrowhead
+                  : styleDefaults.startArrowhead
+              }
+              onChange={(e) => applyStyle({ startArrowhead: e.target.value as ArrowheadType })}
+              className="rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-solid)] px-1.5 py-1 text-[11px]"
+            >
+              {ARROWHEADS.map((ah) => (
+                <option key={ah.id} value={ah.id}>
+                  Start: {ah.label}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="End arrowhead"
+              value={
+                primary && 'endArrowhead' in primary
+                  ? primary.endArrowhead
+                  : styleDefaults.endArrowhead
+              }
+              onChange={(e) => applyStyle({ endArrowhead: e.target.value as ArrowheadType })}
+              className="rounded-lg border border-[var(--sf-border)] bg-[var(--sf-surface-solid)] px-1.5 py-1 text-[11px]"
+            >
+              {ARROWHEADS.map((ah) => (
+                <option key={ah.id} value={ah.id}>
+                  End: {ah.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </section>
+      )}
+
+      {/* Selection Arrangement & Transform Actions */}
+      {selectedEls.length > 0 && (
+        <section className="space-y-2 border-t border-[var(--sf-border)] pt-2">
+          <div className="flex items-center justify-between font-semibold text-[var(--sf-text-muted)]">
+            <span>Actions ({selectedEls.length})</span>
+            <label className="flex items-center gap-1 text-[10px]">
+              <input
+                type="checkbox"
+                checked={styleDefaults.aspectLock}
+                onChange={(e) => applyStyle({ aspectLock: e.target.checked })}
+              />
+              Aspect Lock
+            </label>
+          </div>
+
+          {selectedEls.length >= 2 && (
+            <div className="grid grid-cols-6 gap-1">
+              <button type="button" title="Align left" aria-label="Align left" onClick={() => alignSelected('left')} className="rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><AlignStartVertical className="h-3.5 w-3.5" /></button>
+              <button type="button" title="Align center horizontally" aria-label="Align center horizontally" onClick={() => alignSelected('center-h')} className="rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><AlignCenterVertical className="h-3.5 w-3.5" /></button>
+              <button type="button" title="Align right" aria-label="Align right" onClick={() => alignSelected('right')} className="rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><AlignEndVertical className="h-3.5 w-3.5" /></button>
+              <button type="button" title="Align top" aria-label="Align top" onClick={() => alignSelected('top')} className="rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><AlignStartHorizontal className="h-3.5 w-3.5" /></button>
+              <button type="button" title="Align middle vertically" aria-label="Align middle vertically" onClick={() => alignSelected('middle-v')} className="rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><AlignCenterHorizontal className="h-3.5 w-3.5" /></button>
+              <button type="button" title="Align bottom" aria-label="Align bottom" onClick={() => alignSelected('bottom')} className="rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><AlignEndHorizontal className="h-3.5 w-3.5" /></button>
+            </div>
+          )}
+
+          {selectedEls.length >= 3 && (
+            <div className="grid grid-cols-2 gap-1">
+              <button type="button" onClick={() => distributeSelected('horizontal')} className="flex items-center justify-center gap-1 rounded border border-[var(--sf-border)] py-1 hover:bg-[var(--sf-surface-muted)]">
+                <Columns3 className="h-3.5 w-3.5" /> Dist H
+              </button>
+              <button type="button" onClick={() => distributeSelected('vertical')} className="flex items-center justify-center gap-1 rounded border border-[var(--sf-border)] py-1 hover:bg-[var(--sf-surface-muted)]">
+                <Rows3 className="h-3.5 w-3.5" /> Dist V
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-4 gap-1">
+            <button type="button" title="Bring to front" aria-label="Bring to front" onClick={() => reorderSelected('front')} className="flex justify-center rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><ArrowUpToLine className="h-3.5 w-3.5" /></button>
+            <button type="button" title="Bring forward" aria-label="Bring forward" onClick={() => reorderSelected('forward')} className="flex justify-center rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><ArrowUp className="h-3.5 w-3.5" /></button>
+            <button type="button" title="Send backward" aria-label="Send backward" onClick={() => reorderSelected('backward')} className="flex justify-center rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><ArrowDown className="h-3.5 w-3.5" /></button>
+            <button type="button" title="Send to back" aria-label="Send to back" onClick={() => reorderSelected('back')} className="flex justify-center rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><ArrowDownToLine className="h-3.5 w-3.5" /></button>
+          </div>
+
+          <div className="grid grid-cols-4 gap-1">
+            <button type="button" title="Flip horizontal" aria-label="Flip horizontal" onClick={() => flipSelected('horizontal')} className="flex justify-center rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><FlipHorizontal className="h-3.5 w-3.5" /></button>
+            <button type="button" title="Flip vertical" aria-label="Flip vertical" onClick={() => flipSelected('vertical')} className="flex justify-center rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><FlipVertical className="h-3.5 w-3.5" /></button>
+            <button
+              type="button"
+              title="Rotate 90°"
+              aria-label="Rotate 90 degrees"
+              onClick={() =>
+                updateElements(
+                  selectedEls.map((el) => bumpVersion({ ...el, angle: el.angle + Math.PI / 2 })),
+                  'Rotate 90°',
+                )
+              }
+              className="flex justify-center rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"
+            >
+              <RotateCw className="h-3.5 w-3.5" />
+            </button>
+            <button type="button" title="Lock / Unlock" aria-label="Lock or unlock" onClick={toggleLockSelected} className="flex justify-center rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><Lock className="h-3.5 w-3.5" /></button>
+          </div>
+
+          <div className="grid grid-cols-4 gap-1">
+            <button type="button" title="Group (Ctrl+G)" aria-label="Group" onClick={groupSelected} disabled={selectedEls.length < 2} className="flex justify-center rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)] disabled:opacity-40"><Group className="h-3.5 w-3.5" /></button>
+            <button type="button" title="Ungroup (Ctrl+Shift+G)" aria-label="Ungroup" onClick={ungroupSelected} className="flex justify-center rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><Ungroup className="h-3.5 w-3.5" /></button>
+            <button type="button" title="Duplicate (Ctrl+D)" aria-label="Duplicate" onClick={() => duplicateSelected()} className="flex justify-center rounded border border-[var(--sf-border)] p-1 hover:bg-[var(--sf-surface-muted)]"><Copy className="h-3.5 w-3.5" /></button>
+            <button type="button" title="Delete (Del)" aria-label="Delete" onClick={() => deleteElements(selectedIds, 'Delete')} className="flex justify-center rounded border border-[var(--sf-border)] p-1 text-[var(--sf-danger)] hover:bg-red-50 dark:hover:bg-red-950/30"><Trash2 className="h-3.5 w-3.5" /></button>
+          </div>
+        </section>
+      )}
+    </aside>
+  );
+};

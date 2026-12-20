@@ -1,0 +1,258 @@
+# SketchForge Implementation Plan
+
+> **Vision:** SketchForge is an original, open-source, local-first whiteboard and diagramming web application combining hand-drawn warmth (`roughjs` + `perfect-freehand`) with CAD-grade precision, structured diagramming (smart routing, real tables, mind maps, 3,000+ icons, Mermaid/PlantUML two-way sync), BYOK AI assistance, real-time Yjs CRDT collaboration (with optional E2EE and RBAC), presentation mode, and offline PWA support.
+
+---
+
+## 1. System Architecture
+
+### 1.1 High-Level Layers
+1. **UI Shell (`src/components/`)**: React 19 + Tailwind CSS + Radix UI primitives. Renders floating toolbars, style inspector, layers/history drawers, library browser, command palette (`Ctrl/Cmd+K`), diagram-as-code side editor, AI side panel, presentation controls, and boards dashboard. Zero DOM nodes per canvas element (overlays are mounted transiently only during active inline text editing, active table cell editing, or interactive media embeds).
+2. **State Management (`src/store/`)**:
+   - `useSceneStore`: Multi-page document model (`pages[]`), element maps, selection set, active style defaults, per-page viewport (`x, y, zoom`), per-page undo/redo history stack, and dirty-layer flags.
+   - `useAppStore`: Active tool, panel visibility, theme (`light | dark | system`), accessibility flags (high contrast, reduced motion, color-blind palette), language (`en | hi | es | fr | de | ar`), onboarding state, dashboard state.
+   - `useCollabStore`: Active room, Yjs connection state, local/remote awareness peers, follow-mode target, role (`owner | editor | commenter | viewer`), E2EE state, pinned comments, and named snapshots.
+   - `useAIStore`: Browser-only BYOK provider config (Gemini, OpenAI, Anthropic, Ollama), chat/command history, and staged AI diff preview (`pendingProposal`).
+3. **HTML Canvas 2D Scene Engine (`src/engine/`)**:
+   - **Two-Layer + Offscreen Cache Pipeline**:
+     - **Static Cache Canvas (Offscreen)**: Caches non-moving, visible elements culled via an **R-tree spatial index** (`src/core/spatial/rtree.ts`). Re-rendered only when scene content or viewport pan/zoom changes (with dirty-rect incremental clipping for localized edits and wheel/pan transforms).
+     - **Dynamic Interaction Canvas**: Renders currently dragged/drawn elements, active stroke preview, selection handles, smart alignment guides with pixel distance pills, eraser trail, laser pointer trail, remote collaborator cursors, and marquee/lasso overlays via `requestAnimationFrame` batching.
+   - **Roughness & Crisp Dual Engine**: `roughjs` generator cached by element `(id, version, roughness, seed)` so static re-renders avoid regenerating rough drawable geometries; `roughness = 0` switches seamlessly to pure antialiased Canvas 2D vector paths.
+   - **Freehand Engine**: `perfect-freehand` consuming pointer pressure, tilt, and velocity for pen and highlighter strokes.
+4. **Web Workers (`src/core/workers/`)**:
+   - `layout.worker.ts`: Runs Tidy Tree, Org Chart, Flowchart, Grid, and Radial graph layouts off the main thread.
+   - `imageProcessing.worker.ts`: Runs pixel-level image filters and client-side edge-aware background removal.
+   - `export.worker.ts`: Offscreen rasterization and image encoding for 1x–4x PNG/PDF export.
+5. **Local-First Persistence & Collaboration (`src/persistence/`, `src/collab/`, `server/`)**:
+   - **IndexedDB (`src/persistence/indexedDb.ts`)**: Stores board metadata, folders, thumbnails, library favorites, crash recovery journal, and autosaved scenes on every change.
+   - **Yjs CRDT (`src/collab/CollabClient.ts`)**: Syncs `Y.Doc` (`pages`, `elements`, `comments`, `snapshots`) with `y-indexeddb` for offline resilience and `y-websocket` (wrapping updates with optional Web Crypto AES-GCM E2EE envelope when a room key exists in URL `#key=`).
+   - **Collab Server (`server/index.ts`)**: Lightweight Node.js + `ws` + Yjs relay server supporting room tokens, password hash verification, RBAC role enforcement (`owner`, `editor`, `commenter`, `viewer`), and ephemeral in-memory/file room state.
+6. **PWA, Embed Package & Optional MCP (`public/`, `src/embed/`, `mcp/`)**:
+   - Installable offline PWA (`manifest.webmanifest` + service worker caching app shell, fonts, and bundled shape/icon metadata).
+   - Reusable `<SketchForge />` React embed component built via `vite.config.lib.ts`.
+   - Stdio MCP server (`mcp/index.ts`) exposing board inspection and drawing tools for AI agents.
+
+---
+
+## 2. Folder Structure
+
+```text
+rebuild/
+├── index.html
+├── package.json
+├── vite.config.ts
+├── vite.config.lib.ts
+├── tsconfig.json
+├── tsconfig.app.json
+├── tsconfig.node.json
+├── eslint.config.js
+├── vitest.config.ts
+├── playwright.config.ts
+├── Dockerfile
+├── docker-compose.yml
+├── LICENSE
+├── README.md
+├── ARCHITECTURE.md
+├── CONTRIBUTING.md
+├── FEATURES.md
+├── docs/
+│   ├── plan.md
+│   ├── scene-format.md
+│   ├── plugin-api.md
+│   └── screenshots/
+├── public/
+│   ├── manifest.webmanifest
+│   ├── sw.js (or generated by vite-plugin-pwa)
+│   └── icons/
+├── server/
+│   ├── index.ts
+│   └── roomManager.ts
+├── mcp/
+│   └── index.ts
+├── e2e/
+│   ├── canvas.spec.ts
+│   ├── diagramming.spec.ts
+│   ├── collab.spec.ts
+│   ├── export-present.spec.ts
+│   └── offline-bench.spec.ts
+└── src/
+    ├── main.tsx
+    ├── App.tsx
+    ├── index.css
+    ├── embed/
+    │   ├── SketchForge.tsx
+    │   └── index.ts
+    ├── types/
+    │   ├── scene.ts
+    │   ├── elements.ts
+    │   ├── tools.ts
+    │   ├── collab.ts
+    │   ├── plugin.ts
+    │   ├── ai.ts
+    │   └── dashboard.ts
+    ├── core/
+    │   ├── spatial/
+    │   │   └── rtree.ts
+    │   ├── geometry/
+    │   │   ├── math.ts
+    │   │   ├── bounds.ts
+    │   │   ├── hitTest.ts
+    │   │   ├── snap.ts
+    │   │   ├── routing.ts
+    │   │   └── sketchRecognizer.ts
+    │   ├── serialization/
+    │   │   ├── sceneSchema.ts
+    │   │   ├── migrate.ts
+    │   │   ├── excalidraw.ts
+    │   │   ├── clipboard.ts
+    │   │   ├── svgImport.ts
+    │   │   └── pdfImport.ts
+    │   ├── history/
+    │   │   └── historyManager.ts
+    │   ├── layout/
+    │   │   ├── tidyTree.ts
+    │   │   ├── orgChart.ts
+    │   │   ├── flowchart.ts
+    │   │   ├── grid.ts
+    │   │   ├── radial.ts
+    │   │   ├── mindmap.ts
+    │   │   └── layoutClient.ts
+    │   ├── codeDiagram/
+    │   │   ├── mermaidParser.ts
+    │   │   ├── plantUmlParser.ts
+    │   │   └── diagramToCode.ts
+    │   ├── libraries/
+    │   │   ├── shapeLibraries.ts
+    │   │   └── iconLibrary.ts
+    │   ├── templates/
+    │   │   └── templates.ts
+    │   ├── export/
+    │   │   ├── exportPng.ts
+    │   │   ├── exportSvg.ts
+    │   │   ├── exportPdf.ts
+    │   │   └── exportMarkdown.ts
+    │   └── workers/
+    │       ├── layout.worker.ts
+    │       ├── imageProcessing.worker.ts
+    │       └── export.worker.ts
+    ├── engine/
+    │   ├── CanvasEngine.ts
+    │   ├── renderers/
+    │   │   ├── roughRenderer.ts
+    │   │   ├── shapeRenderer.ts
+    │   │   ├── connectorRenderer.ts
+    │   │   ├── textRenderer.ts
+    │   │   ├── tableRenderer.ts
+    │   │   ├── freehandRenderer.ts
+    │   │   ├── mediaRenderer.ts
+    │   │   ├── codeMathRenderer.ts
+    │   │   ├── frameSwimlaneRenderer.ts
+    │   │   ├── gridRulerRenderer.ts
+    │   │   └── overlayRenderer.ts
+    │   └── interaction/
+    │       ├── PointerController.ts
+    │       ├── SelectionController.ts
+    │       ├── TransformController.ts
+    │       ├── EraserController.ts
+    │       ├── ConnectorController.ts
+    │       ├── TableController.ts
+    │       └── MindMapController.ts
+    ├── store/
+    │   ├── useSceneStore.ts
+    │   ├── useAppStore.ts
+    │   ├── useCollabStore.ts
+    │   └── useAIStore.ts
+    ├── persistence/
+    │   └── indexedDb.ts
+    ├── collab/
+    │   ├── CollabClient.ts
+    │   └── crypto.ts
+    ├── ai/
+    │   ├── providers.ts
+    │   ├── prompts.ts
+    │   └── commandExecutor.ts
+    ├── plugins/
+    │   ├── PluginRegistry.ts
+    │   └── builtinPlugins.ts
+    ├── i18n/
+    │   ├── index.ts
+    │   └── locales/
+    │       ├── en.ts
+    │       ├── hi.ts
+    │       ├── es.ts
+    │       ├── fr.ts
+    │       ├── de.ts
+    │       └── ar.ts
+    ├── components/
+    │   ├── brand/
+    │   ├── canvas/
+    │   ├── toolbar/
+    │   ├── panels/
+    │   ├── modals/
+    │   ├── presentation/
+    │   ├── dashboard/
+    │   └── onboarding/
+    └── tests/
+        ├── geometry.test.ts
+        ├── hitTest.test.ts
+        ├── rtree.test.ts
+        ├── history.test.ts
+        ├── serialization.test.ts
+        ├── layout.test.ts
+        ├── codeDiagram.test.ts
+        └── benchmark.test.ts
+```
+
+---
+
+## 3. Versioned Data Model
+
+### 3.1 Top-Level Scene Document (`SketchForgeDocument` v1)
+- `type`: `"sketchforge"`
+- `version`: `1` (semantic schema version with deterministic migrations)
+- `id`: `string` (UUID)
+- `name`: `string`
+- `createdAt`: `number` (epoch ms)
+- `updatedAt`: `number` (epoch ms)
+- `activePageId`: `string`
+- `pages`: `SketchPage[]` (multi-page tabs; each page owns `id`, `name`, `elements`, `elementOrder`, `viewport`, `backgroundColor`, `grid`, `guides`)
+- `assets`: `Record<string, BinaryAsset>` (images, SVG sources, PDF page renders deduplicated by content hash)
+- `comments`: `CommentThread[]` (pinned to `elementId` or `{ pageId, x, y }`, with replies, `@mentions`, `resolved`)
+- `snapshots`: `NamedSnapshot[]` (version history entries)
+
+### 3.2 Element Hierarchy (`BaseElement` + Discriminated Unions)
+Every element carries:
+- Identity & order: `id`, `type`, `pageId`, `version`, `versionNonce`, `seed`, `isDeleted`
+- Transform: `x`, `y`, `width`, `height`, `angle` (radians)
+- Appearance: `strokeColor`, `fillColor`, `fillStyle` (`solid | hachure | cross-hatch | gradient | dots | none`), `gradient` (`{ type, angle, stops }`), `strokeWidth`, `strokeStyle` (`solid | dashed | dotted`), `roughness` (`0..4`), `opacity` (`0..100`), `cornerRadius`, `shadow` (`{ enabled, color, blur, offsetX, offsetY }`)
+- Organization & metadata: `groupIds: string[]`, `frameId: string | null`, `locked: boolean`, `visible: boolean`, `name?: string`, `link?: string`, `customData?: Record<string, unknown>`
+- Bound text / mind-map support: `boundText?: TextBlockConfig`, `mindMap?: { parentId: string | null; collapsed: boolean; side?: 'left' | 'right' }`
+
+Specialized element types:
+- `rectangle`, `rounded-rectangle`, `ellipse`, `diamond`, `triangle`, `polygon` (`sides`), `star` (`points`, `innerRadiusRatio`), `sticky-note`, `callout` (`tailPoint`)
+- `line`, `polyline`, `arrow`, `connector`: `points: Point[]`, `routingMode` (`straight | curved | elbow`), `startArrowhead`, `endArrowhead`, `startBinding` & `endBinding` (`{ elementId, anchor, gap }`), `label?: string`
+- `freehand`, `highlighter`: `points: StrokePoint[]` (`x, y, pressure`), `simulatePressure`
+- `text`: `text`, `fontFamily`, `fontSize`, `fontWeight`, `textAlign`, `verticalAlign`, `lineHeight`, `autoResize`, `direction` (`auto | ltr | rtl`)
+- `table`: `rows`, `cols`, `colWidths[]`, `rowHeights[]`, `cells: Record<string, TableCell>` (with `rowSpan`, `colSpan`, `text`, `align`, `bgColor`, `header`)
+- `frame`: `title`, `speakerNotes`, `transition`, `clipContent`
+- `swimlane`: `title`, `orientation` (`horizontal | vertical`), `lanes: { id, title, size, color }[]`
+- `code`: `code`, `language`, `showLineNumbers`, `theme`
+- `math`: `latex`, `fontSize`
+- `image`: `assetId`, `crop?: Rect`, `maskShape`, `filters`, `cornerRadius`
+- `embed`: `url`, `provider` (`youtube | loom | web`), `title`
+- `vector` / `icon`: `paths: VectorPath[]`, `viewBox` (used for editable SVG imports & 3,000+ icon library items)
+
+---
+
+## 4. Milestone Execution Roadmap
+
+1. **Milestone 1 — Core Canvas**:
+   Scaffold Vite/React/TS strict/Tailwind/Radix project; implement R-tree spatial index, dual-layer Canvas 2D + offscreen static cache + dirty-rect engine, `roughjs` + `perfect-freehand` rendering, all 18 Milestone 1 tools, full style panel (roughness `0`–`4`, gradients, shadows, fonts + Google Fonts), marquee/lasso selection, group/lock/hide/z-order/flip/rotate/Alt+drag duplicate/align/distribute, per-page undo/redo with visual history panel, rulers, minimap, grid & smart distance guides, `Ctrl+K` command palette, `.excalidraw` import/export, IndexedDB autosave + crash recovery. Verify in browser, unit test, E2E test, commit.
+2. **Milestone 2 — Diagramming Power**:
+   Implement obstacle-avoiding smart connectors + anchor bindings + arrow labels, auto-fit container text, full interactive Tables (resize, merge, sort, Excel/CSV paste), Web Worker graph layouts (Tidy Tree, Org Chart, Flowchart, Grid, Radial), Mind-map mode (`Tab`/`Enter`/collapse), sticky notes, callouts, swimlanes, Domain shape kits + 3,000+ searchable open-license icons (`lucide` + `@tabler/icons`), Mermaid/PlantUML two-way Diagram-as-Code side editor, LaTeX (`katex`) + syntax-highlighted Code blocks, and Image tools (crop, mask, filters, worker background removal, SVG vector import, PDF page import, YouTube/Loom/web embeds, element hyperlinks). Verify in browser, unit/E2E test, commit.
+3. **Milestone 3 — BYOK AI Features**:
+   Browser-only API key settings (Gemini, OpenAI, Anthropic, Ollama), Text-to-Diagram, Sketch-to-Clean (geometric recognizer + LLM), Explain/Summarize board, Expand Idea, Clean-up & Align, and AI Assistant chat panel with live canvas diff preview + Accept/Reject gating. Verify in browser, test, commit.
+4. **Milestone 4 — Collaboration, Presentation & Export**:
+   Build `/server` Node Yjs WebSocket server (`ws` + `yjs` + `y-protocols`) with room password auth and RBAC (`owner`, `editor`, `commenter`, `viewer`), client `y-websocket` + `y-indexeddb` + optional AES-GCM E2EE rooms, live cursors, follow mode, presence list, element-pinned comments with `@mentions` and resolve, named snapshots/version history, Presentation mode (frame slides, speaker notes, transitions, spotlight, laser, timer, presenter view), full exports (1x–4x PNG, SVG, multi-page PDF, JSON, Markdown/Mermaid, clipboard PNG, iframe embed, RTL + emoji correctness), and shareable read-only link. Verify in browser with multi-tab collab E2E, commit.
+5. **Milestone 5 — UX, Polish, Packages & Final Verification**:
+   Distinctive SketchForge brand identity & logo, light/dark/system themes, micro-animations, Welcome screen with 10 templates, interactive onboarding tour, touch/pen pressure + palm rejection + pinch gestures, high-contrast/reduced-motion/color-blind-safe accessibility, 6-language i18n (`en`, `hi`, `es`, `fr`, `de`, `ar` RTL), Boards Dashboard (folders, search, star, recents, thumbnails), PWA service worker + manifest, documented Plugin API + Plugin Manager UI, `<SketchForge />` React embed library build, optional `/mcp` server, `Dockerfile` + `docker-compose.yml`, 10k-element performance benchmark, Lighthouse PWA & accessibility > 90 audit, visual screenshot verification, and complete docs (`README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `FEATURES.md`, `LICENSE`).

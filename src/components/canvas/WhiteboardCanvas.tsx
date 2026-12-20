@@ -1,0 +1,469 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type { Point } from '@/types/elements';
+import {
+  createImageElementFromBlob,
+  parseExternalTextToElements,
+} from '@/core/serialization/clipboard';
+import { isExcalidrawJson, importExcalidrawDocument } from '@/core/serialization/excalidraw';
+import { migrateDocument } from '@/core/serialization/migrate';
+import { CanvasEngine } from '@/engine/CanvasEngine';
+import { PointerController } from '@/engine/interaction/PointerController';
+import { useAppStore } from '@/store/useAppStore';
+import { useSceneStore } from '@/store/useSceneStore';
+import { Minimap } from './Minimap';
+import { Rulers } from './Rulers';
+import { TextEditorOverlay } from './TextEditorOverlay';
+
+declare global {
+  interface Window {
+    __SKETCHFORGE__?: {
+      engine: CanvasEngine;
+      getMetrics: () => CanvasEngine['metrics'];
+      getSceneStore: typeof useSceneStore;
+      getAppStore: typeof useAppStore;
+    };
+  }
+}
+
+export const WhiteboardCanvas: React.FC = () => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const engineRef = useRef<CanvasEngine | null>(null);
+  const controllerRef = useRef<PointerController | null>(null);
+  const pendingImagePointRef = useRef<Point | null>(null);
+
+  const [size, setSize] = useState({ width: 1200, height: 800 });
+  const [cursorScreen, setCursorScreen] = useState<{ x: number; y: number } | null>(null);
+
+  const insertImageFile = useCallback(async (file: File, atPoint?: Point) => {
+    const scene = useSceneStore.getState();
+    const page = scene.getActivePage();
+    const vp = page.viewport;
+    const centerWorld = atPoint ?? {
+      x: (size.width / 2 - vp.x) / vp.zoom,
+      y: (size.height / 2 - vp.y) / vp.zoom,
+    };
+    const { element, asset } = await createImageElementFromBlob(
+      file,
+      page.id,
+      scene.styleDefaults,
+      centerWorld,
+    );
+    scene.addAsset(asset);
+    scene.addElement(element, 'Insert image', true);
+    useAppStore.getState().setActiveTool('select');
+  }, [size.height, size.width]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    const engine = new CanvasEngine(canvas, () => {
+      const scene = useSceneStore.getState();
+      const app = useAppStore.getState();
+      return {
+        page: scene.getActivePage(),
+        assets: scene.document.assets,
+        spatialIndex: scene.spatialIndex,
+        selectedIds: scene.selectedIds,
+        editingElementId: scene.editingElementId,
+        staticDirtyCounter: scene.staticDirtyCounter,
+        theme: app.resolvedTheme,
+      };
+    });
+    engineRef.current = engine;
+
+    const controller = new PointerController(canvas, engine, (worldPt) => {
+      pendingImagePointRef.current = worldPt;
+      fileInputRef.current?.click();
+    });
+    controllerRef.current = controller;
+
+    window.__SKETCHFORGE__ = {
+      engine,
+      getMetrics: () => ({ ...engine.metrics }),
+      getSceneStore: useSceneStore,
+      getAppStore: useAppStore,
+    };
+
+    const updateSize = () => {
+      const rect = container.getBoundingClientRect();
+      setSize({ width: rect.width, height: rect.height });
+      engine.resize(rect.width, rect.height, window.devicePixelRatio || 1);
+    };
+    updateSize();
+
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(container);
+
+    const unsubScene = useSceneStore.subscribe(() => {
+      engine.requestRender();
+    });
+    const unsubApp = useAppStore.subscribe(() => {
+      engine.requestRender();
+    });
+
+    canvas.addEventListener('pointerdown', controller.handlePointerDown);
+    window.addEventListener('pointermove', controller.handlePointerMove);
+    window.addEventListener('pointerup', controller.handlePointerUp);
+    canvas.addEventListener('dblclick', controller.handleDoubleClick);
+    canvas.addEventListener('wheel', controller.handleWheel, { passive: false });
+
+    return () => {
+      ro.disconnect();
+      unsubScene();
+      unsubApp();
+      canvas.removeEventListener('pointerdown', controller.handlePointerDown);
+      window.removeEventListener('pointermove', controller.handlePointerMove);
+      window.removeEventListener('pointerup', controller.handlePointerUp);
+      canvas.removeEventListener('dblclick', controller.handleDoubleClick);
+      canvas.removeEventListener('wheel', controller.handleWheel);
+      engine.destroy();
+    };
+  }, []);
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    const isTypingInInput = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName.toLowerCase();
+      return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable;
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !isTypingInInput(e.target)) {
+        e.preventDefault();
+        controllerRef.current?.setSpacePressed(true);
+        return;
+      }
+
+      const app = useAppStore.getState();
+      const scene = useSceneStore.getState();
+      const mod = e.ctrlKey || e.metaKey;
+
+      if (mod && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        app.setCommandPaletteOpen(!app.commandPaletteOpen);
+        return;
+      }
+
+      if (isTypingInInput(e.target)) return;
+
+      if (e.key === '?' || (mod && e.key === '/')) {
+        e.preventDefault();
+        app.setShortcutsModalOpen(!app.shortcutsModalOpen);
+        return;
+      }
+
+      if (mod && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) scene.redo();
+        else scene.undo();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        scene.redo();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        scene.selectAll();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        scene.copySelected();
+        const page = scene.getActivePage();
+        const els = scene.selectedIds.map((id) => page.elements[id]).filter(Boolean);
+        if (els.length > 0 && navigator.clipboard?.writeText) {
+          void navigator.clipboard
+            .writeText(JSON.stringify({ type: 'sketchforge-clipboard', elements: els }))
+            .catch(() => undefined);
+        }
+        app.showToast(`Copied ${scene.selectedIds.length} item(s)`);
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'x') {
+        e.preventDefault();
+        scene.cutSelected();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        scene.duplicateSelected();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        if (e.shiftKey) scene.ungroupSelected();
+        else scene.groupSelected();
+        return;
+      }
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        scene.toggleLockSelected();
+        return;
+      }
+      if (mod && e.key === '0') {
+        e.preventDefault();
+        const vp = scene.getActivePage().viewport;
+        scene.setViewport({ ...vp, zoom: 1 }, true);
+        return;
+      }
+      if (mod && (e.key === '=' || e.key === '+')) {
+        e.preventDefault();
+        const vp = scene.getActivePage().viewport;
+        scene.setViewport({ ...vp, zoom: Math.min(8, vp.zoom * 1.2) }, true);
+        return;
+      }
+      if (mod && e.key === '-') {
+        e.preventDefault();
+        const vp = scene.getActivePage().viewport;
+        scene.setViewport({ ...vp, zoom: Math.max(0.05, vp.zoom / 1.2) }, true);
+        return;
+      }
+      if (e.shiftKey && (e.key === '1' || e.key === '!')) {
+        e.preventDefault();
+        scene.zoomToFit(size.width, size.height);
+        return;
+      }
+      if (e.shiftKey && (e.key === '2' || e.key === '@')) {
+        e.preventDefault();
+        scene.zoomToSelection(size.width, size.height);
+        return;
+      }
+
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (scene.selectedIds.length > 0) {
+          e.preventDefault();
+          scene.deleteElements(scene.selectedIds, 'Delete selection');
+        }
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        controllerRef.current?.finishPolyline();
+        if (scene.selectedIds.length === 1) {
+          scene.setEditingElementId(scene.selectedIds[0]);
+        }
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        controllerRef.current?.finishPolyline();
+        scene.setSelectedIds([]);
+        app.setActiveTool('select');
+        return;
+      }
+
+      // Single-letter tool shortcuts
+      if (!mod && !e.altKey) {
+        switch (e.key.toLowerCase()) {
+          case 'v':
+            app.setActiveTool('select');
+            break;
+          case 'h':
+            app.setActiveTool('hand');
+            break;
+          case 'r':
+            app.setActiveTool(e.shiftKey ? 'rounded-rectangle' : 'rectangle');
+            break;
+          case 'o':
+            app.setActiveTool('ellipse');
+            break;
+          case 'd':
+            app.setActiveTool('diamond');
+            break;
+          case 'y':
+            app.setActiveTool('triangle');
+            break;
+          case 'g':
+            app.setActiveTool('polygon');
+            break;
+          case 's':
+            app.setActiveTool('star');
+            break;
+          case 'l':
+            app.setActiveTool('line');
+            break;
+          case 'a':
+            app.setActiveTool('arrow');
+            break;
+          case 'c':
+            app.setActiveTool('connector');
+            break;
+          case 'p':
+            app.setActiveTool('pen');
+            break;
+          case 'm':
+            app.setActiveTool('highlighter');
+            break;
+          case 't':
+            app.setActiveTool('text');
+            break;
+          case 'e':
+            app.setActiveTool('eraser');
+            break;
+          case 'k':
+            app.setActiveTool('laser');
+            break;
+          case 'f':
+            app.setActiveTool('frame');
+            break;
+          case 'i':
+            app.setActiveTool('image');
+            break;
+          case 'n':
+            app.setActiveTool('sticky-note');
+            break;
+        }
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        controllerRef.current?.setSpacePressed(false);
+      }
+    };
+
+    const handlePaste = async (e: ClipboardEvent) => {
+      if (isTypingInInput(e.target)) return;
+      const items = e.clipboardData?.items;
+      if (items) {
+        for (const item of items) {
+          if (item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) {
+              e.preventDefault();
+              await insertImageFile(file);
+              return;
+            }
+          }
+        }
+      }
+
+      const text = e.clipboardData?.getData('text/plain');
+      const scene = useSceneStore.getState();
+      if (text) {
+        const page = scene.getActivePage();
+        const centerWorld = {
+          x: (size.width / 2 - page.viewport.x) / page.viewport.zoom,
+          y: (size.height / 2 - page.viewport.y) / page.viewport.zoom,
+        };
+        const parsed = parseExternalTextToElements(text, page.id, scene.styleDefaults, centerWorld);
+        if (parsed && parsed.elements.length > 0) {
+          e.preventDefault();
+          for (const asset of Object.values(parsed.assets)) scene.addAsset(asset);
+          scene.addElements(parsed.elements, 'Paste from clipboard', true);
+          return;
+        }
+      }
+      if (scene.clipboard) {
+        e.preventDefault();
+        scene.pasteClipboard();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('paste', handlePaste);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('paste', handlePaste);
+    };
+  }, [insertImageFile, size.height, size.width]);
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length === 0) return;
+
+    const rect = canvasRef.current?.getBoundingClientRect();
+    const vp = useSceneStore.getState().getActivePage().viewport;
+    const dropWorld = rect
+      ? {
+          x: (e.clientX - rect.left - vp.x) / vp.zoom,
+          y: (e.clientY - rect.top - vp.y) / vp.zoom,
+        }
+      : undefined;
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      if (file.type.startsWith('image/')) {
+        await insertImageFile(
+          file,
+          dropWorld ? { x: dropWorld.x + i * 24, y: dropWorld.y + i * 24 } : undefined,
+        );
+      } else if (file.name.endsWith('.excalidraw') || file.name.endsWith('.json')) {
+        const text = await file.text();
+        try {
+          const parsed: unknown = JSON.parse(text);
+          if (isExcalidrawJson(parsed)) {
+            const doc = importExcalidrawDocument(parsed, file.name.replace(/\.[^.]+$/, ''));
+            useSceneStore.getState().loadDocument(doc);
+            useAppStore.getState().showToast('Imported .excalidraw file');
+          } else {
+            const doc = migrateDocument(parsed);
+            useSceneStore.getState().loadDocument(doc);
+            useAppStore.getState().showToast('Imported SketchForge file');
+          }
+        } catch {
+          useAppStore.getState().showToast('Invalid JSON file');
+        }
+      }
+    }
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      data-testid="canvas-container"
+      className="relative h-full w-full overflow-hidden touch-none"
+      onPointerMove={(e) => {
+        const rect = containerRef.current?.getBoundingClientRect();
+        if (rect) {
+          setCursorScreen({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+        }
+      }}
+      onPointerLeave={() => setCursorScreen(null)}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={handleDrop}
+    >
+      <canvas
+        ref={canvasRef}
+        data-testid="whiteboard-canvas"
+        aria-label="SketchForge interactive drawing canvas"
+        className="block h-full w-full touch-none"
+      />
+      <Rulers width={size.width} height={size.height} cursorScreen={cursorScreen} />
+      <Minimap canvasWidth={size.width} canvasHeight={size.height} />
+      <TextEditorOverlay />
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={async (e) => {
+          const files = Array.from(e.target.files ?? []);
+          for (let i = 0; i < files.length; i++) {
+            const pt = pendingImagePointRef.current
+              ? {
+                  x: pendingImagePointRef.current.x + i * 24,
+                  y: pendingImagePointRef.current.y + i * 24,
+                }
+              : undefined;
+            await insertImageFile(files[i], pt);
+          }
+          pendingImagePointRef.current = null;
+          e.target.value = '';
+        }}
+      />
+    </div>
+  );
+};

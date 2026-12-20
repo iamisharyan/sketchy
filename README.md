@@ -112,6 +112,18 @@ Full checklist: [FEATURES.md](./FEATURES.md) | Architecture: [ARCHITECTURE.md](.
 
 ---
 
+## About the Developer
+
+**Aryan** (`@iamisharyan`) — Creator & Lead Engineer of **Sketchy**
+
+| Platform | Handle / Link |
+| :--- | :--- |
+| **Portfolio** | [amisharyan.go-live.me](https://amisharyan.go-live.me) |
+| **GitHub** | [github.com/iamisharyan](https://github.com/iamisharyan) |
+| **X (Twitter)** | [@iamisharyan](https://x.com/iamisharyan) |
+
+---
+
 ## License
 
 MIT — see [LICENSE](./LICENSE).

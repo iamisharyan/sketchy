@@ -4,6 +4,7 @@ import { decompressTokenToDocument } from '@/collab/crypto';
 import { WhiteboardCanvas } from '@/components/canvas/WhiteboardCanvas';
 import { BoardsDashboard } from '@/components/dashboard/BoardsDashboard';
 import { AISettingsModal } from '@/components/modals/AISettingsModal';
+import { AboutDeveloperModal } from '@/components/modals/AboutDeveloperModal';
 import { CommandPalette } from '@/components/modals/CommandPalette';
 import { ExportModal } from '@/components/modals/ExportModal';
 import { ImageEditModal, PdfImportModal } from '@/components/modals/ImageEditModal';
@@ -210,6 +211,7 @@ export const App: React.FC = () => {
       <WelcomeTemplatesModal />
       <BoardsDashboard />
       <PreferencesAndPluginsModal />
+      <AboutDeveloperModal />
       <OnboardingTour />
 
       {toastMessage && (

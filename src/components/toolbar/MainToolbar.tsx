@@ -54,6 +54,7 @@ import {
   Type,
   Undo2,
   Unlock,
+  User,
   Wand2,
   Waypoints,
 } from 'lucide-react';
@@ -153,6 +154,7 @@ export const MainToolbar: React.FC = () => {
   const setWelcomeModalOpen = useAppStore((s) => s.setWelcomeModalOpen);
   const startTour = useAppStore((s) => s.startTour);
   const setPreferencesModalOpen = useAppStore((s) => s.setPreferencesModalOpen);
+  const setAboutModalOpen = useAppStore((s) => s.setAboutModalOpen);
   const showToast = useAppStore((s) => s.showToast);
 
   const collabPeersCount = useCollabStore((s) => s.peers.length);
@@ -226,6 +228,14 @@ export const MainToolbar: React.FC = () => {
                 >
                   <Settings2 className="h-3.5 w-3.5" />
                   Preferences, i18n &amp; Plugins
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  data-testid="menu-about-developer"
+                  onSelect={() => setAboutModalOpen(true)}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <User className="h-3.5 w-3.5 text-[var(--sf-accent)]" />
+                  About Developer
                 </DropdownMenu.Item>
                 <DropdownMenu.Separator className="my-1 h-px bg-[var(--sf-border)]" />
                 <DropdownMenu.Item

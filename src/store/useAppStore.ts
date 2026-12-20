@@ -45,6 +45,7 @@ interface AppState {
   tourActive: boolean;
   tourStep: number;
   preferencesModalOpen: boolean;
+  aboutModalOpen: boolean;
   toastMessage: string | null;
 
   setActiveTool: (tool: ToolType) => void;
@@ -88,6 +89,7 @@ interface AppState {
   setTourStep: (step: number) => void;
   endTour: () => void;
   setPreferencesModalOpen: (open: boolean) => void;
+  setAboutModalOpen: (open: boolean) => void;
   showToast: (message: string) => void;
 }
 
@@ -134,6 +136,7 @@ export const useAppStore = create<AppState>((set) => ({
   tourActive: false,
   tourStep: 0,
   preferencesModalOpen: false,
+  aboutModalOpen: false,
   toastMessage: null,
 
   setActiveTool: (activeTool) => set({ activeTool }),
@@ -240,6 +243,7 @@ export const useAppStore = create<AppState>((set) => ({
   setTourStep: (tourStep) => set({ tourStep }),
   endTour: () => set({ tourActive: false, tourStep: 0 }),
   setPreferencesModalOpen: (preferencesModalOpen) => set({ preferencesModalOpen }),
+  setAboutModalOpen: (aboutModalOpen) => set({ aboutModalOpen }),
   showToast: (toastMessage) => {
     if (toastTimer) clearTimeout(toastTimer);
     set({ toastMessage });

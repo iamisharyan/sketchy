@@ -12,8 +12,10 @@ import {
   Plug,
   Plus,
   Sun,
+  User,
   X,
 } from 'lucide-react';
+import { DeveloperCard } from '@/components/modals/AboutDeveloperModal';
 import { createBaseElementProps } from '@/core/geometry/elementOps';
 import { getTranslations, LANGUAGES } from '@/i18n';
 import type { LanguageCode } from '@/i18n/locales';
@@ -159,6 +161,14 @@ export const PreferencesAndPluginsModal: React.FC = () => {
               >
                 <Plug className="h-3.5 w-3.5" />
                 {t.plugins} ({plugins.length})
+              </Tabs.Trigger>
+              <Tabs.Trigger
+                value="developer"
+                data-testid="tab-developer"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 font-medium data-[state=active]:bg-[var(--sf-surface-solid)] data-[state=active]:shadow-xs"
+              >
+                <User className="h-3.5 w-3.5" />
+                Developer
               </Tabs.Trigger>
             </Tabs.List>
 
@@ -384,6 +394,10 @@ export const PreferencesAndPluginsModal: React.FC = () => {
                   </button>
                 </div>
               </form>
+            </Tabs.Content>
+
+            <Tabs.Content value="developer">
+              <DeveloperCard />
             </Tabs.Content>
           </Tabs.Root>
         </Dialog.Content>

@@ -135,6 +135,15 @@ test.describe('Milestone 5: Offline Recovery, Templates, Dashboard, i18n RTL & 1
     await page.getByTestId('language-select').selectOption('en');
     await page.keyboard.press('Escape');
 
+    // Verify About Developer modal & portfolio/GitHub/X links
+    await page.getByTestId('file-menu-trigger').click();
+    await page.getByTestId('menu-about-developer').click();
+    await expect(page.getByTestId('about-developer-modal')).toBeVisible();
+    await expect(page.getByTestId('dev-link-portfolio')).toHaveAttribute('href', 'https://amisharyan.go-live.me');
+    await expect(page.getByTestId('dev-link-github')).toHaveAttribute('href', 'https://github.com/iamisharyan');
+    await expect(page.getByTestId('dev-link-x')).toHaveAttribute('href', 'https://x.com/iamisharyan');
+    await page.keyboard.press('Escape');
+
     expect(errors).toEqual([]);
   });
 

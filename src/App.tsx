@@ -120,7 +120,11 @@ export const App: React.FC = () => {
         const roomId = params.get('room');
         if (roomId) {
           const role = (params.get('role') as CollabRole) || 'editor';
-          const wsUrl = params.get('ws') || 'ws://127.0.0.1:1234';
+          const defaultWs =
+            window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1'
+              ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`
+              : 'ws://127.0.0.1:1234';
+          const wsUrl = params.get('ws') || defaultWs;
           const e2eeKey = hashParams.get('key') || undefined;
           let pw: string | undefined;
           if (params.get('pwProtected') === '1') {

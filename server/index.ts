@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import { URL } from 'node:url';
 import * as encoding from 'lib0/encoding';
 import * as decoding from 'lib0/decoding';
@@ -6,6 +8,19 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import * as awarenessProtocol from 'y-protocols/awareness';
 import * as syncProtocol from 'y-protocols/sync';
 import * as Y from 'yjs';
+
+const MIME_TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.map': 'application/json',
+};
 
 const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
@@ -19,7 +34,11 @@ interface RoomEntry {
   conns: Map<WebSocket, { controlledIds: Set<number>; role: Role }>;
 }
 
-export function createCollabServer(port = Number(process.env.PORT || 1234)) {
+export function createCollabServer(
+  port = Number(process.env.PORT || 1234),
+  options?: { staticDir?: string },
+) {
+  const staticDir = options?.staticDir;
   const rooms = new Map<string, RoomEntry>();
 
   const getOrCreateRoom = (roomId: string, passwordHash?: string): RoomEntry => {
@@ -86,6 +105,26 @@ export function createCollabServer(port = Number(process.env.PORT || 1234)) {
     if (req.url === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true, service: 'sketchy-collab', rooms: rooms.size }));
+      return;
+    }
+    if (staticDir && fs.existsSync(path.join(staticDir, 'index.html'))) {
+      const reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      const safeRel = path.normalize(reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, ''));
+      const candidate = path.resolve(staticDir, safeRel);
+      const insideStatic = candidate.startsWith(path.resolve(staticDir));
+      const target =
+        insideStatic && fs.existsSync(candidate) && fs.statSync(candidate).isFile()
+          ? candidate
+          : path.join(staticDir, 'index.html');
+      const ext = path.extname(target).toLowerCase();
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'Cache-Control':
+          path.basename(target) === 'sw.js' || ext === '.html'
+            ? 'no-cache'
+            : 'public, max-age=31536000, immutable',
+      });
+      fs.createReadStream(target).pipe(res);
       return;
     }
     res.writeHead(200, { 'Content-Type': 'text/plain' });
@@ -212,7 +251,10 @@ const isMain =
 
 if (isMain) {
   const port = Number(process.env.PORT || 1234);
-  const srv = createCollabServer(port);
+  const distPath = path.resolve('dist');
+  const srv = createCollabServer(port, {
+    staticDir: fs.existsSync(path.join(distPath, 'index.html')) ? distPath : undefined,
+  });
   void srv.listen().then((boundPort) => {
     console.log(`Sketchy Collab Server listening on http://localhost:${boundPort}`);
   });

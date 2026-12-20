@@ -41,10 +41,22 @@ interface CollabState {
   leaveRoom: () => void;
 }
 
+function getDefaultCollabServerUrl(): string {
+  if (
+    typeof window !== 'undefined' &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1'
+  ) {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${window.location.host}`;
+  }
+  return 'ws://127.0.0.1:1234';
+}
+
 export const useCollabStore = create<CollabState>((set, get) => ({
   status: 'disconnected',
   roomId: null,
-  serverUrl: 'ws://127.0.0.1:1234',
+  serverUrl: getDefaultCollabServerUrl(),
   userName: `Designer ${Math.floor(Math.random() * 90 + 10)}`,
   userColor: PEER_COLORS[Math.floor(Math.random() * PEER_COLORS.length)],
   role: 'owner',

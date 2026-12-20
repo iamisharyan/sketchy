@@ -4,7 +4,6 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "4173:4173"
       - "1234:1234"
     environment:
       - PORT=1234

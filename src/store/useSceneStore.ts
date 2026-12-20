@@ -128,6 +128,38 @@ interface SceneState {
   undo: () => void;
   redo: () => void;
   jumpToHistory: (index: number) => void;
+
+  // Comments, Snapshots & Presentation
+  addCommentThread: (
+    elementId: string | null,
+    x: number,
+    y: number,
+    authorName: string,
+    authorColor: string,
+    text: string,
+    mentions?: string[],
+  ) => string;
+  replyToComment: (
+    threadId: string,
+    authorName: string,
+    authorColor: string,
+    text: string,
+    mentions?: string[],
+  ) => void;
+  toggleResolveComment: (threadId: string) => void;
+  createNamedSnapshot: (name: string, authorName?: string) => void;
+  restoreSnapshot: (snapshotId: string) => void;
+  updateFramePresentation: (
+    frameId: string,
+    patch: { speakerNotes?: string; transition?: 'none' | 'fade' | 'slide' | 'zoom' },
+  ) => void;
+  applyRemotePageState: (
+    pageId: string,
+    elements: Record<string, SketchElement>,
+    elementOrder: string[],
+    comments?: SketchForgeDocument['comments'],
+    snapshots?: SketchForgeDocument['snapshots'],
+  ) => void;
 }
 
 function getActivePageFromDoc(doc: SketchForgeDocument): SketchPage {
@@ -955,6 +987,173 @@ export const useSceneStore = create<SceneState>((set, get) => {
           selectedIds: entry.selectedIds.filter((id) => Boolean(updatedPage.elements[id])),
           editingElementId: null,
           historyByPage: { ...state.historyByPage, [page.id]: nextState },
+          staticDirtyCounter: state.staticDirtyCounter + 1,
+        };
+      }),
+
+    addCommentThread: (elementId, x, y, authorName, authorColor, text, mentions = []) => {
+      const threadId = generateId();
+      set((state) => {
+        const page = getActivePageFromDoc(state.document);
+        const now = Date.now();
+        const thread = {
+          id: threadId,
+          pageId: page.id,
+          elementId,
+          x,
+          y,
+          resolved: false,
+          createdAt: now,
+          replies: [
+            {
+              id: generateId(),
+              authorId: authorName.toLowerCase().replace(/\s+/g, '-'),
+              authorName,
+              authorColor,
+              text,
+              mentions,
+              createdAt: now,
+            },
+          ],
+        };
+        const nextDoc: SketchForgeDocument = {
+          ...state.document,
+          updatedAt: now,
+          comments: [...state.document.comments, thread],
+        };
+        schedulePersist(nextDoc);
+        return { document: nextDoc };
+      });
+      return threadId;
+    },
+
+    replyToComment: (threadId, authorName, authorColor, text, mentions = []) =>
+      set((state) => {
+        const now = Date.now();
+        const nextComments = state.document.comments.map((t) =>
+          t.id === threadId
+            ? {
+                ...t,
+                replies: [
+                  ...t.replies,
+                  {
+                    id: generateId(),
+                    authorId: authorName.toLowerCase().replace(/\s+/g, '-'),
+                    authorName,
+                    authorColor,
+                    text,
+                    mentions,
+                    createdAt: now,
+                  },
+                ],
+              }
+            : t,
+        );
+        const nextDoc = { ...state.document, updatedAt: now, comments: nextComments };
+        schedulePersist(nextDoc);
+        return { document: nextDoc };
+      }),
+
+    toggleResolveComment: (threadId) =>
+      set((state) => {
+        const nextComments = state.document.comments.map((t) =>
+          t.id === threadId ? { ...t, resolved: !t.resolved } : t,
+        );
+        const nextDoc = { ...state.document, updatedAt: Date.now(), comments: nextComments };
+        schedulePersist(nextDoc);
+        return { document: nextDoc };
+      }),
+
+    createNamedSnapshot: (name, authorName = 'You') =>
+      set((state) => {
+        const page = getActivePageFromDoc(state.document);
+        const snap = {
+          id: generateId(),
+          name: name.trim() || `Snapshot ${state.document.snapshots.length + 1}`,
+          createdAt: Date.now(),
+          authorName,
+          pageId: page.id,
+          elements: structuredClone(page.elements),
+          elementOrder: [...page.elementOrder],
+        };
+        const nextDoc = {
+          ...state.document,
+          updatedAt: Date.now(),
+          snapshots: [snap, ...state.document.snapshots],
+        };
+        schedulePersist(nextDoc);
+        return { document: nextDoc };
+      }),
+
+    restoreSnapshot: (snapshotId) => {
+      const snap = get().document.snapshots.find((s) => s.id === snapshotId);
+      if (!snap) return;
+      commitPageMutation(
+        () => ({
+          elements: structuredClone(snap.elements),
+          elementOrder: [...snap.elementOrder],
+          selectedIds: [],
+        }),
+        `Restore "${snap.name}"`,
+        true,
+      );
+    },
+
+    updateFramePresentation: (frameId, patch) =>
+      set((state) => {
+        const page = getActivePageFromDoc(state.document);
+        const el = page.elements[frameId];
+        if (!el || el.type !== 'frame') return state;
+        const updated = bumpVersion({ ...el, ...patch });
+        const updatedPage: SketchPage = {
+          ...page,
+          elements: { ...page.elements, [frameId]: updated },
+        };
+        const nextDoc = {
+          ...state.document,
+          updatedAt: Date.now(),
+          pages: state.document.pages.map((p) => (p.id === page.id ? updatedPage : p)),
+        };
+        schedulePersist(nextDoc);
+        return { document: nextDoc, staticDirtyCounter: state.staticDirtyCounter + 1 };
+      }),
+
+    applyRemotePageState: (pageId, elements, elementOrder, comments, snapshots) =>
+      set((state) => {
+        let targetExists = false;
+        let nextPages = state.document.pages.map((p) => {
+          if (p.id !== pageId) return p;
+          targetExists = true;
+          return { ...p, elements, elementOrder };
+        });
+        let nextActivePageId = state.document.activePageId;
+        if (!targetExists) {
+          // If local board only has a blank default page, adopt the remote page ID directly
+          const first = nextPages[0];
+          if (nextPages.length === 1 && first && first.elementOrder.length === 0) {
+            nextPages = [{ ...first, id: pageId, elements, elementOrder }];
+            nextActivePageId = pageId;
+          } else {
+            const newPage = createEmptyPage(`Shared Page`, pageId);
+            newPage.elements = elements;
+            newPage.elementOrder = elementOrder;
+            nextPages = [...nextPages, newPage];
+          }
+        }
+        const activePage =
+          nextPages.find((p) => p.id === nextActivePageId) ?? nextPages[0];
+        state.spatialIndex.rebuild(Object.values(activePage.elements));
+        const nextDoc: SketchForgeDocument = {
+          ...state.document,
+          activePageId: nextActivePageId,
+          updatedAt: Date.now(),
+          pages: nextPages,
+          comments: comments ?? state.document.comments,
+          snapshots: snapshots ?? state.document.snapshots,
+        };
+        schedulePersist(nextDoc);
+        return {
+          document: nextDoc,
           staticDirtyCounter: state.staticDirtyCounter + 1,
         };
       }),

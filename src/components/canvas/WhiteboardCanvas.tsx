@@ -17,6 +17,7 @@ import { PointerController } from '@/engine/interaction/PointerController';
 import { renderElement } from '@/engine/renderers/shapeRenderer';
 import { useAIStore } from '@/store/useAIStore';
 import { useAppStore } from '@/store/useAppStore';
+import { useCollabStore } from '@/store/useCollabStore';
 import { useSceneStore } from '@/store/useSceneStore';
 import { EmbedMediaOverlay } from './EmbedMediaOverlay';
 import { Minimap } from './Minimap';
@@ -43,6 +44,8 @@ export const WhiteboardCanvas: React.FC = () => {
   const controllerRef = useRef<PointerController | null>(null);
   const pendingImagePointRef = useRef<Point | null>(null);
 
+  const presentationMode = useAppStore((s) => s.presentationMode);
+  const embedMode = useAppStore((s) => s.embedMode);
   const [size, setSize] = useState({ width: 1200, height: 800 });
   const [cursorScreen, setCursorScreen] = useState<{ x: number; y: number } | null>(null);
 
@@ -117,54 +120,112 @@ export const WhiteboardCanvas: React.FC = () => {
     const unsubAI = useAIStore.subscribe(() => {
       engine.requestRender();
     });
+    const unsubCollab = useCollabStore.subscribe(() => {
+      engine.requestRender();
+    });
 
     engine.overlay.customOverlayRenderer = (ctx, vp) => {
-      const proposal = useAIStore.getState().pendingProposal;
-      if (!proposal) return;
       const scene = useSceneStore.getState();
       const page = scene.getActivePage();
       const theme = useAppStore.getState().resolvedTheme;
+      const proposal = useAIStore.getState().pendingProposal;
+      const collab = useCollabStore.getState();
 
-      ctx.save();
-      ctx.translate(vp.x, vp.y);
-      ctx.scale(vp.zoom, vp.zoom);
-
-      for (const delId of proposal.deletions) {
-        const el = page.elements[delId];
-        if (!el) continue;
-        const b = getElementBounds(el);
+      if (proposal) {
         ctx.save();
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 2 / vp.zoom;
-        ctx.setLineDash([6 / vp.zoom, 4 / vp.zoom]);
-        ctx.strokeRect(b.minX - 4, b.minY - 4, b.width + 8, b.height + 8);
+        ctx.translate(vp.x, vp.y);
+        ctx.scale(vp.zoom, vp.zoom);
+
+        for (const delId of proposal.deletions) {
+          const el = page.elements[delId];
+          if (!el) continue;
+          const b = getElementBounds(el);
+          ctx.save();
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2 / vp.zoom;
+          ctx.setLineDash([6 / vp.zoom, 4 / vp.zoom]);
+          ctx.strokeRect(b.minX - 4, b.minY - 4, b.width + 8, b.height + 8);
+          ctx.restore();
+        }
+
+        for (const upd of proposal.updates) {
+          ctx.save();
+          ctx.globalAlpha = 0.7;
+          renderElement(ctx, upd, { assets: scene.document.assets, theme, elements: page.elements });
+          const b = getElementBounds(upd);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2 / vp.zoom;
+          ctx.setLineDash([5 / vp.zoom, 4 / vp.zoom]);
+          ctx.strokeRect(b.minX - 4, b.minY - 4, b.width + 8, b.height + 8);
+          ctx.restore();
+        }
+
+        for (const addEl of proposal.additions) {
+          ctx.save();
+          ctx.globalAlpha = 0.75;
+          renderElement(ctx, addEl, { assets: scene.document.assets, theme, elements: page.elements });
+          const b = getElementBounds(addEl);
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 2 / vp.zoom;
+          ctx.setLineDash([5 / vp.zoom, 4 / vp.zoom]);
+          ctx.strokeRect(b.minX - 4, b.minY - 4, b.width + 8, b.height + 8);
+          ctx.restore();
+        }
         ctx.restore();
       }
 
-      for (const upd of proposal.updates) {
+      // Render Pinned Comment Pins
+      const comments = scene.document.comments.filter((c) => c.pageId === page.id && !c.resolved);
+      for (const c of comments) {
+        const sx = c.x * vp.zoom + vp.x;
+        const sy = c.y * vp.zoom + vp.y;
         ctx.save();
-        ctx.globalAlpha = 0.7;
-        renderElement(ctx, upd, { assets: scene.document.assets, theme, elements: page.elements });
-        const b = getElementBounds(upd);
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 2 / vp.zoom;
-        ctx.setLineDash([5 / vp.zoom, 4 / vp.zoom]);
-        ctx.strokeRect(b.minX - 4, b.minY - 4, b.width + 8, b.height + 8);
+        ctx.fillStyle = c.replies[0]?.authorColor ?? '#4f46e5';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(c.replies.length), sx, sy + 0.5);
         ctx.restore();
       }
 
-      for (const addEl of proposal.additions) {
+      // Render Live Collaborator Cursors
+      for (const peer of collab.peers) {
+        if (!peer.cursor || peer.activePageId !== page.id) continue;
+        const sx = peer.cursor.x * vp.zoom + vp.x;
+        const sy = peer.cursor.y * vp.zoom + vp.y;
         ctx.save();
-        ctx.globalAlpha = 0.75;
-        renderElement(ctx, addEl, { assets: scene.document.assets, theme, elements: page.elements });
-        const b = getElementBounds(addEl);
-        ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 2 / vp.zoom;
-        ctx.setLineDash([5 / vp.zoom, 4 / vp.zoom]);
-        ctx.strokeRect(b.minX - 4, b.minY - 4, b.width + 8, b.height + 8);
+        ctx.translate(sx, sy);
+        ctx.fillStyle = peer.color;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, 14);
+        ctx.lineTo(4, 11);
+        ctx.lineTo(9, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '600 11px Inter, sans-serif';
+        const tw = ctx.measureText(peer.name).width + 12;
+        ctx.fillStyle = peer.color;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(10, 10, tw, 20, 6);
+        else ctx.rect(10, 10, tw, 20);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(peer.name, 16, 20);
         ctx.restore();
       }
-      ctx.restore();
     };
 
     canvas.addEventListener('pointerdown', controller.handlePointerDown);
@@ -178,6 +239,7 @@ export const WhiteboardCanvas: React.FC = () => {
       unsubScene();
       unsubApp();
       unsubAI();
+      unsubCollab();
       canvas.removeEventListener('pointerdown', controller.handlePointerDown);
       window.removeEventListener('pointermove', controller.handlePointerMove);
       window.removeEventListener('pointerup', controller.handlePointerUp);
@@ -629,10 +691,39 @@ export const WhiteboardCanvas: React.FC = () => {
       onPointerMove={(e) => {
         const rect = containerRef.current?.getBoundingClientRect();
         if (rect) {
-          setCursorScreen({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+          const sx = e.clientX - rect.left;
+          const sy = e.clientY - rect.top;
+          setCursorScreen({ x: sx, y: sy });
+          const collab = useCollabStore.getState();
+          if (collab.client && controllerRef.current) {
+            collab.updateCursor(controllerRef.current.screenToWorld(e.clientX, e.clientY));
+          }
         }
       }}
-      onPointerLeave={() => setCursorScreen(null)}
+      onPointerDown={(e) => {
+        const collab = useCollabStore.getState();
+        if (collab.commentMode && controllerRef.current && e.button === 0) {
+          const worldPt = controllerRef.current.screenToWorld(e.clientX, e.clientY);
+          const scene = useSceneStore.getState();
+          const selId = scene.selectedIds[0] ?? null;
+          scene.addCommentThread(
+            selId,
+            worldPt.x,
+            worldPt.y,
+            collab.userName,
+            collab.userColor,
+            'Pinned note',
+          );
+          collab.setCommentMode(false);
+          if (!useAppStore.getState().showCommentsPanel) {
+            useAppStore.getState().toggleCommentsPanel();
+          }
+        }
+      }}
+      onPointerLeave={() => {
+        setCursorScreen(null);
+        useCollabStore.getState().updateCursor(null);
+      }}
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
     >
@@ -642,8 +733,12 @@ export const WhiteboardCanvas: React.FC = () => {
         aria-label="SketchForge interactive drawing canvas"
         className="block h-full w-full touch-none"
       />
-      <Rulers width={size.width} height={size.height} cursorScreen={cursorScreen} />
-      <Minimap canvasWidth={size.width} canvasHeight={size.height} />
+      {!presentationMode && !embedMode && (
+        <>
+          <Rulers width={size.width} height={size.height} cursorScreen={cursorScreen} />
+          <Minimap canvasWidth={size.width} canvasHeight={size.height} />
+        </>
+      )}
       <TextEditorOverlay />
       <TableCellOverlay />
       <EmbedMediaOverlay />

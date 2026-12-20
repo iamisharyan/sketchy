@@ -34,6 +34,7 @@ import type { CanvasEngine } from '@/engine/CanvasEngine';
 import { isElementHiddenByMindMap } from '@/engine/renderers/shapeRenderer';
 import { getTableColOffsets, getTableRowOffsets } from '@/engine/renderers/tableRenderer';
 import { useAppStore } from '@/store/useAppStore';
+import { useCollabStore } from '@/store/useCollabStore';
 import { useSceneStore } from '@/store/useSceneStore';
 
 type InteractionMode =
@@ -221,8 +222,14 @@ export class PointerController {
     const worldPt = this.screenToWorld(e.clientX, e.clientY);
     const screenPt = this.getScreenPoint(e.clientX, e.clientY);
 
-    // Middle mouse, Space+drag, or Hand tool -> Pan
-    if (e.button === 1 || this.spacePressed || app.activeTool === 'hand') {
+    // Middle mouse, Space+drag, Hand tool, or Read-Only / Viewer mode -> Pan
+    const collabState = useCollabStore.getState();
+    const isReadOnly =
+      app.readOnlyView ||
+      (Boolean(collabState.roomId) &&
+        (collabState.role === 'viewer' || collabState.role === 'commenter'));
+
+    if (e.button === 1 || this.spacePressed || app.activeTool === 'hand' || (isReadOnly && app.activeTool !== 'laser')) {
       this.mode = {
         kind: 'pan',
         startScreen: screenPt,

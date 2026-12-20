@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import {
   ArrowRight,
+  BookmarkCheck,
   ChevronDown,
   Circle,
   Code2,
@@ -24,14 +25,17 @@ import {
   Lasso,
   Layers,
   Lock,
+  MessageCircle,
   MessageSquare,
   Minus,
   Moon,
   MousePointer2,
   Paintbrush,
   Pen,
+  Play,
   PlusSquare,
   Redo2,
+  Share2,
   Shapes,
   Sigma,
   SlidersHorizontal,
@@ -58,6 +62,7 @@ import { serializeDocument } from '@/core/serialization/sceneSchema';
 import { createVectorElementFromSvg } from '@/core/serialization/svgImport';
 import { Logo } from '@/components/brand/Logo';
 import { useAppStore } from '@/store/useAppStore';
+import { useCollabStore } from '@/store/useCollabStore';
 import { useSceneStore } from '@/store/useSceneStore';
 
 interface ToolItem {
@@ -126,11 +131,24 @@ export const MainToolbar: React.FC = () => {
   const toggleCodePanel = useAppStore((s) => s.toggleCodePanel);
   const showAIPanel = useAppStore((s) => s.showAIPanel);
   const toggleAIPanel = useAppStore((s) => s.toggleAIPanel);
+  const showCommentsPanel = useAppStore((s) => s.showCommentsPanel);
+  const toggleCommentsPanel = useAppStore((s) => s.toggleCommentsPanel);
+  const showSnapshotsPanel = useAppStore((s) => s.showSnapshotsPanel);
+  const toggleSnapshotsPanel = useAppStore((s) => s.toggleSnapshotsPanel);
+  const setExportModalOpen = useAppStore((s) => s.setExportModalOpen);
+  const setShareModalOpen = useAppStore((s) => s.setShareModalOpen);
+  const setPresentationMode = useAppStore((s) => s.setPresentationMode);
+  const presentationMode = useAppStore((s) => s.presentationMode);
+  const embedMode = useAppStore((s) => s.embedMode);
+  const readOnlyView = useAppStore((s) => s.readOnlyView);
   const setPdfImportOpen = useAppStore((s) => s.setPdfImportOpen);
   const setEmbedModalOpen = useAppStore((s) => s.setEmbedModalOpen);
   const setCommandPaletteOpen = useAppStore((s) => s.setCommandPaletteOpen);
   const setShortcutsModalOpen = useAppStore((s) => s.setShortcutsModalOpen);
   const showToast = useAppStore((s) => s.showToast);
+
+  const collabPeersCount = useCollabStore((s) => s.peers.length);
+  const collabRoomId = useCollabStore((s) => s.roomId);
 
   const doc = useSceneStore((s) => s.document);
   const setBoardName = useSceneStore((s) => s.setBoardName);
@@ -145,11 +163,13 @@ export const MainToolbar: React.FC = () => {
   const undoAvailable = canUndo(pageHistory);
   const redoAvailable = canRedo(pageHistory);
 
+  if (presentationMode || embedMode) return null;
+
   return (
     <>
-      <header className="pointer-events-none fixed top-6 right-3 left-7 z-30 flex flex-nowrap items-center justify-between gap-2">
+      <header className="pointer-events-none fixed top-6 right-3 left-7 z-30 flex flex-nowrap items-center justify-between gap-1.5">
         {/* Left: Brand, File Menu & Board Title */}
-        <div className="sf-panel pointer-events-auto flex shrink-0 items-center gap-2 rounded-xl px-2.5 py-1.5">
+        <div className="sf-panel pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-1.5">
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <button
@@ -189,6 +209,14 @@ export const MainToolbar: React.FC = () => {
                   Import PDF Pages
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
+                  data-testid="menu-export-modal"
+                  onSelect={() => setExportModalOpen(true)}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-[var(--sf-accent)] outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Export PNG / SVG / PDF / MD...
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
                   onSelect={() => {
                     downloadTextFile(
                       `${doc.name.toLowerCase().replace(/\s+/g, '-')}.sketchforge.json`,
@@ -199,7 +227,7 @@ export const MainToolbar: React.FC = () => {
                   className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 outline-none hover:bg-[var(--sf-surface-muted)]"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Export .sketchforge.json
+                  Quick Export .sketchforge.json
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
                   onSelect={() => {
@@ -232,8 +260,9 @@ export const MainToolbar: React.FC = () => {
             type="text"
             aria-label="Board title"
             value={doc.name}
+            readOnly={readOnlyView}
             onChange={(e) => setBoardName(e.target.value)}
-            className="w-20 rounded-md bg-transparent px-1 py-0.5 text-xs font-medium text-[var(--sf-text)] outline-none focus:bg-[var(--sf-surface-muted)] xl:w-32"
+            className="w-16 rounded-md bg-transparent px-1 py-0.5 text-xs font-medium text-[var(--sf-text)] outline-none focus:bg-[var(--sf-surface-muted)] xl:w-28"
           />
 
           <div className="h-5 w-px bg-[var(--sf-border)]" />
@@ -279,7 +308,7 @@ export const MainToolbar: React.FC = () => {
                 aria-pressed={active}
                 title={`${t.label}${t.shortcut ? ` (${t.shortcut})` : ''}`}
                 onClick={() => setActiveTool(t.id)}
-                className={`sf-btn relative flex h-7 w-[26px] shrink-0 items-center justify-center rounded-lg ${
+                className={`sf-btn relative flex h-7 w-6 shrink-0 items-center justify-center rounded-lg ${
                   active
                     ? 'bg-[var(--sf-accent)] text-white shadow-sm'
                     : 'text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]'
@@ -425,8 +454,8 @@ export const MainToolbar: React.FC = () => {
           </button>
         </nav>
 
-        {/* Right: Panel Toggles, Command Palette & Theme */}
-        <div className="sf-panel pointer-events-auto flex shrink-0 items-center gap-1 rounded-xl px-2 py-1.5">
+        {/* Right: Panel Toggles, Export, Present, Share, Command Palette & Theme */}
+        <div className="sf-panel pointer-events-auto flex shrink-0 items-center gap-0.5 rounded-xl px-1.5 py-1.5">
           <button
             type="button"
             onClick={toggleStylePanel}
@@ -434,13 +463,13 @@ export const MainToolbar: React.FC = () => {
             title="Toggle Style Inspector"
             aria-label="Style Inspector"
             data-testid="toggle-style-panel"
-            className={`sf-btn rounded-lg p-1.5 ${
+            className={`sf-btn rounded-lg p-1 ${
               showStylePanel
                 ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
                 : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
             }`}
           >
-            {showStylePanel ? <SlidersHorizontal className="h-4 w-4" /> : <Paintbrush className="h-4 w-4" />}
+            {showStylePanel ? <SlidersHorizontal className="h-3.5 w-3.5" /> : <Paintbrush className="h-3.5 w-3.5" />}
           </button>
 
           <button
@@ -450,13 +479,13 @@ export const MainToolbar: React.FC = () => {
             title="Toggle Layers"
             aria-label="Layers"
             data-testid="toggle-layers-panel"
-            className={`sf-btn rounded-lg p-1.5 ${
+            className={`sf-btn rounded-lg p-1 ${
               showLayersPanel
                 ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
                 : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
             }`}
           >
-            <Layers className="h-4 w-4" />
+            <Layers className="h-3.5 w-3.5" />
           </button>
 
           <button
@@ -466,13 +495,13 @@ export const MainToolbar: React.FC = () => {
             title="Visual History"
             aria-label="Visual History"
             data-testid="toggle-history-panel"
-            className={`sf-btn rounded-lg p-1.5 ${
+            className={`sf-btn rounded-lg p-1 ${
               showHistoryPanel
                 ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
                 : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
             }`}
           >
-            <History className="h-4 w-4" />
+            <History className="h-3.5 w-3.5" />
           </button>
 
           <button
@@ -482,13 +511,13 @@ export const MainToolbar: React.FC = () => {
             title="Shape & Icon Libraries (9,352 icons)"
             aria-label="Shape & Icon Libraries"
             data-testid="toggle-library-panel"
-            className={`sf-btn rounded-lg p-1.5 ${
+            className={`sf-btn rounded-lg p-1 ${
               showLibraryPanel
                 ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
                 : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
             }`}
           >
-            <Shapes className="h-4 w-4" />
+            <Shapes className="h-3.5 w-3.5" />
           </button>
 
           <button
@@ -498,13 +527,13 @@ export const MainToolbar: React.FC = () => {
             title="Diagram as Code (Mermaid / PlantUML)"
             aria-label="Diagram as Code"
             data-testid="toggle-code-panel"
-            className={`sf-btn rounded-lg p-1.5 ${
+            className={`sf-btn rounded-lg p-1 ${
               showCodePanel
                 ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
                 : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
             }`}
           >
-            <Code2 className="h-4 w-4" />
+            <Code2 className="h-3.5 w-3.5" />
           </button>
 
           <button
@@ -514,16 +543,86 @@ export const MainToolbar: React.FC = () => {
             title="AI Assistant (BYOK)"
             aria-label="AI Assistant"
             data-testid="toggle-ai-panel"
-            className={`sf-btn rounded-lg p-1.5 ${
+            className={`sf-btn rounded-lg p-1 ${
               showAIPanel
                 ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
                 : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
             }`}
           >
-            <Wand2 className="h-4 w-4" />
+            <Wand2 className="h-3.5 w-3.5" />
           </button>
 
-          <div className="h-5 w-px bg-[var(--sf-border)]" />
+          <button
+            type="button"
+            onClick={toggleCommentsPanel}
+            aria-pressed={showCommentsPanel}
+            title="Comments"
+            aria-label="Comments"
+            data-testid="toggle-comments-panel"
+            className={`sf-btn rounded-lg p-1 ${
+              showCommentsPanel
+                ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
+            }`}
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleSnapshotsPanel}
+            aria-pressed={showSnapshotsPanel}
+            title="Version Snapshots"
+            aria-label="Version Snapshots"
+            data-testid="toggle-snapshots-panel"
+            className={`sf-btn rounded-lg p-1 ${
+              showSnapshotsPanel
+                ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
+            }`}
+          >
+            <BookmarkCheck className="h-3.5 w-3.5" />
+          </button>
+
+          <div className="mx-0.5 h-4 w-px bg-[var(--sf-border)]" />
+
+          <button
+            type="button"
+            onClick={() => setExportModalOpen(true)}
+            title="Export PNG, SVG, PDF, Markdown"
+            aria-label="Export"
+            data-testid="open-export-btn"
+            className="sf-btn rounded-lg p-1 text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]"
+          >
+            <Download className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPresentationMode(true)}
+            title="Present Slides"
+            aria-label="Present"
+            data-testid="start-present-btn"
+            className="sf-btn rounded-lg p-1 text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]"
+          >
+            <Play className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShareModalOpen(true)}
+            title="Collaborate & Share"
+            aria-label="Share and collaborate"
+            data-testid="open-share-btn"
+            className={`sf-btn relative flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${
+              collabRoomId
+                ? 'bg-emerald-600 text-white'
+                : 'bg-[var(--sf-accent)] text-white hover:bg-[var(--sf-accent-hover)]'
+            }`}
+          >
+            <Share2 className="h-3.5 w-3.5" />
+            {collabRoomId && <span>{collabPeersCount + 1}</span>}
+          </button>
 
           <button
             type="button"
@@ -531,10 +630,9 @@ export const MainToolbar: React.FC = () => {
             title="Command Palette (Ctrl/Cmd+K)"
             aria-label="Open Command Palette"
             data-testid="command-palette-btn"
-            className="sf-btn flex items-center gap-1 rounded-lg bg-[var(--sf-surface-muted)] px-1.5 py-1 text-xs font-medium text-[var(--sf-text)] hover:opacity-85"
+            className="sf-btn flex items-center gap-0.5 rounded-lg bg-[var(--sf-surface-muted)] p-1 text-xs font-medium text-[var(--sf-text)] hover:opacity-85"
           >
             <Command className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">K</span>
           </button>
 
           <button
@@ -543,9 +641,9 @@ export const MainToolbar: React.FC = () => {
             title="Switch Light/Dark Theme"
             aria-label="Switch Theme"
             data-testid="theme-toggle-btn"
-            className="sf-btn rounded-lg p-1.5 text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]"
+            className="sf-btn rounded-lg p-1 text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]"
           >
-            {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {resolvedTheme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
           </button>
         </div>
       </header>

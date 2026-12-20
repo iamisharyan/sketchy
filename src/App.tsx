@@ -1,22 +1,30 @@
 import React, { useEffect } from 'react';
+import type { CollabRole } from '@/types/collab';
+import { decompressTokenToDocument } from '@/collab/crypto';
 import { WhiteboardCanvas } from '@/components/canvas/WhiteboardCanvas';
 import { AISettingsModal } from '@/components/modals/AISettingsModal';
 import { CommandPalette } from '@/components/modals/CommandPalette';
+import { ExportModal } from '@/components/modals/ExportModal';
 import { ImageEditModal, PdfImportModal } from '@/components/modals/ImageEditModal';
 import { EmbedModal, MathCodeModal } from '@/components/modals/MathCodeModal';
+import { ShareModal } from '@/components/modals/ShareModal';
 import { ShortcutsModal } from '@/components/modals/ShortcutsModal';
 import { AIPanel } from '@/components/panels/AIPanel';
 import { CodeDiagramPanel } from '@/components/panels/CodeDiagramPanel';
+import { CommentsPanel } from '@/components/panels/CommentsPanel';
 import { HistoryPanel } from '@/components/panels/HistoryPanel';
 import { LayersPanel } from '@/components/panels/LayersPanel';
 import { LibraryPanel } from '@/components/panels/LibraryPanel';
 import { StylePanel } from '@/components/panels/StylePanel';
+import { VersionHistoryPanel } from '@/components/panels/VersionHistoryPanel';
+import { PresentationOverlay } from '@/components/presentation/PresentationOverlay';
 import { MainToolbar } from '@/components/toolbar/MainToolbar';
 import { PageTabs } from '@/components/toolbar/PageTabs';
 import { ZoomControls } from '@/components/toolbar/ZoomControls';
 import { migrateDocument } from '@/core/serialization/migrate';
 import { listBoardMetas, loadBoardFromDb, readCrashRecoverySnapshot } from '@/persistence/indexedDb';
 import { useAppStore } from '@/store/useAppStore';
+import { useCollabStore } from '@/store/useCollabStore';
 import { useSceneStore } from '@/store/useSceneStore';
 
 export const App: React.FC = () => {
@@ -26,6 +34,9 @@ export const App: React.FC = () => {
   const reducedMotion = useAppStore((s) => s.reducedMotion);
   const toastMessage = useAppStore((s) => s.toastMessage);
   const showToast = useAppStore((s) => s.showToast);
+  const presentationMode = useAppStore((s) => s.presentationMode);
+  const embedMode = useAppStore((s) => s.embedMode);
+  const readOnlyView = useAppStore((s) => s.readOnlyView);
 
   // Sync theme & accessibility classes on root
   useEffect(() => {
@@ -42,11 +53,51 @@ export const App: React.FC = () => {
     return () => mq.removeEventListener('change', apply);
   }, [theme, highContrast, reducedMotion, setResolvedTheme]);
 
-  // Restore last board or crash recovery snapshot from IndexedDB on load
+  // Handle URL-based read-only snapshots, embed mode, or collab room links; else restore local IndexedDB board
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
+        const params = new URLSearchParams(window.location.search);
+        const hash = window.location.hash.replace(/^#/, '');
+        const hashParams = new URLSearchParams(hash);
+
+        if (params.get('view') === 'readonly') {
+          useAppStore.getState().setReadOnlyView(true);
+        }
+        if (params.get('embed') === '1') {
+          useAppStore.getState().setEmbedMode(true);
+          useAppStore.getState().setReadOnlyView(true);
+        }
+
+        const sceneToken = hashParams.get('scene');
+        if (sceneToken) {
+          const sharedDoc = decompressTokenToDocument(sceneToken);
+          useSceneStore.getState().loadDocument(sharedDoc);
+          showToast('Loaded shared read-only board');
+          return;
+        }
+
+        const roomId = params.get('room');
+        if (roomId) {
+          const role = (params.get('role') as CollabRole) || 'editor';
+          const wsUrl = params.get('ws') || 'ws://127.0.0.1:1234';
+          const e2eeKey = hashParams.get('key') || undefined;
+          let pw: string | undefined;
+          if (params.get('pwProtected') === '1') {
+            pw = window.prompt('Enter room password:') || undefined;
+          }
+          await useCollabStore.getState().startRoom({
+            roomId,
+            role,
+            serverUrl: wsUrl,
+            e2eeKey,
+            password: pw,
+          });
+          showToast(`Joined room ${roomId} as ${role}`);
+          return;
+        }
+
         const recovery = await readCrashRecoverySnapshot();
         if (cancelled) return;
         if (recovery?.document) {
@@ -75,17 +126,45 @@ export const App: React.FC = () => {
     <main className="relative h-screen w-screen overflow-hidden bg-[var(--sf-bg)] text-[var(--sf-text)]">
       <WhiteboardCanvas />
       <MainToolbar />
-      <StylePanel />
-      <LayersPanel />
-      <HistoryPanel />
-      <LibraryPanel />
-      <CodeDiagramPanel />
-      <AIPanel />
-      <PageTabs />
-      <ZoomControls />
+      {!presentationMode && !embedMode && !readOnlyView && <StylePanel />}
+      {!presentationMode && !embedMode && (
+        <>
+          <LayersPanel />
+          <HistoryPanel />
+          <LibraryPanel />
+          <CodeDiagramPanel />
+          <AIPanel />
+          <CommentsPanel />
+          <VersionHistoryPanel />
+          <PageTabs />
+          <ZoomControls />
+        </>
+      )}
+      <PresentationOverlay />
+      {readOnlyView && !embedMode && !presentationMode && (
+        <div className="sf-panel fixed top-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-full px-4 py-1.5 text-xs font-medium">
+          <span>Read-Only Mode</span>
+          <button
+            type="button"
+            onClick={() => useAppStore.getState().setExportModalOpen(true)}
+            className="text-[var(--sf-accent)] hover:underline"
+          >
+            Export
+          </button>
+          <button
+            type="button"
+            onClick={() => useAppStore.getState().setPresentationMode(true)}
+            className="text-[var(--sf-accent)] hover:underline"
+          >
+            Present
+          </button>
+        </div>
+      )}
       <CommandPalette />
       <ShortcutsModal />
       <AISettingsModal />
+      <ExportModal />
+      <ShareModal />
       <ImageEditModal />
       <PdfImportModal />
       <MathCodeModal />

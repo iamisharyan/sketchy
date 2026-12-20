@@ -28,6 +28,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ extraCommands = 
   const toggleLibraryPanel = useAppStore((s) => s.toggleLibraryPanel);
   const toggleCodePanel = useAppStore((s) => s.toggleCodePanel);
   const toggleAIPanel = useAppStore((s) => s.toggleAIPanel);
+  const toggleCommentsPanel = useAppStore((s) => s.toggleCommentsPanel);
+  const toggleSnapshotsPanel = useAppStore((s) => s.toggleSnapshotsPanel);
+  const setExportModalOpen = useAppStore((s) => s.setExportModalOpen);
+  const setShareModalOpen = useAppStore((s) => s.setShareModalOpen);
+  const setPresentationMode = useAppStore((s) => s.setPresentationMode);
   const setAiSettingsModalOpen = useAppStore((s) => s.setAiSettingsModalOpen);
   const setPdfImportOpen = useAppStore((s) => s.setPdfImportOpen);
   const setEmbedModalOpen = useAppStore((s) => s.setEmbedModalOpen);
@@ -84,6 +89,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ extraCommands = 
       { id: 'view-code', label: 'Toggle Diagram as Code (Mermaid / PlantUML)', category: 'Panels', run: () => toggleCodePanel() },
       { id: 'view-ai', label: 'Toggle AI Assistant Panel', category: 'AI', run: () => toggleAIPanel() },
       { id: 'ai-settings', label: 'AI Provider & API Key Settings (BYOK)', category: 'AI', run: () => setAiSettingsModalOpen(true) },
+      { id: 'collab-share', label: 'Share & Live Collaboration', category: 'Collaborate', run: () => setShareModalOpen(true) },
+      { id: 'collab-comments', label: 'Toggle Comments Panel', category: 'Collaborate', run: () => toggleCommentsPanel() },
+      { id: 'collab-snapshots', label: 'Toggle Version Snapshots', category: 'Collaborate', run: () => toggleSnapshotsPanel() },
+      { id: 'present-start', label: 'Start Presentation Mode', category: 'Present', run: () => setPresentationMode(true) },
+      { id: 'export-modal', label: 'Export PNG / SVG / PDF / Markdown', category: 'Export', run: () => setExportModalOpen(true) },
       { id: 'tool-table', label: 'Insert Table', category: 'Diagramming', run: () => setActiveTool('table') },
       { id: 'tool-swimlane', label: 'Draw Swimlanes', category: 'Diagramming', run: () => setActiveTool('swimlane') },
       { id: 'tool-sticky', label: 'Sticky Note Tool', category: 'Diagramming', shortcut: 'N', run: () => setActiveTool('sticky-note') },
@@ -109,6 +119,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ extraCommands = 
     toggleLibraryPanel,
     toggleCodePanel,
     toggleAIPanel,
+    toggleCommentsPanel,
+    toggleSnapshotsPanel,
+    setExportModalOpen,
+    setShareModalOpen,
+    setPresentationMode,
     setAiSettingsModalOpen,
     setPdfImportOpen,
     setEmbedModalOpen,

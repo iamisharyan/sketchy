@@ -18,10 +18,17 @@ interface AppState {
   showLibraryPanel: boolean;
   showCodePanel: boolean;
   showAIPanel: boolean;
+  showCommentsPanel: boolean;
+  showSnapshotsPanel: boolean;
   commandPaletteOpen: boolean;
   shortcutsModalOpen: boolean;
   exportModalOpen: boolean;
+  shareModalOpen: boolean;
   aiSettingsModalOpen: boolean;
+  presentationMode: boolean;
+  spotlightActive: boolean;
+  readOnlyView: boolean;
+  embedMode: boolean;
   imageEditElementId: string | null;
   mathCodeEditElementId: string | null;
   pdfImportOpen: boolean;
@@ -47,10 +54,17 @@ interface AppState {
   toggleLibraryPanel: () => void;
   toggleCodePanel: () => void;
   toggleAIPanel: () => void;
+  toggleCommentsPanel: () => void;
+  toggleSnapshotsPanel: () => void;
   setCommandPaletteOpen: (open: boolean) => void;
   setShortcutsModalOpen: (open: boolean) => void;
   setExportModalOpen: (open: boolean) => void;
+  setShareModalOpen: (open: boolean) => void;
   setAiSettingsModalOpen: (open: boolean) => void;
+  setPresentationMode: (active: boolean) => void;
+  setSpotlightActive: (active: boolean) => void;
+  setReadOnlyView: (readOnly: boolean) => void;
+  setEmbedMode: (embed: boolean) => void;
   setImageEditElementId: (id: string | null) => void;
   setMathCodeEditElementId: (id: string | null) => void;
   setPdfImportOpen: (open: boolean) => void;
@@ -80,10 +94,17 @@ export const useAppStore = create<AppState>((set) => ({
   showLibraryPanel: false,
   showCodePanel: false,
   showAIPanel: false,
+  showCommentsPanel: false,
+  showSnapshotsPanel: false,
   commandPaletteOpen: false,
   shortcutsModalOpen: false,
   exportModalOpen: false,
+  shareModalOpen: false,
   aiSettingsModalOpen: false,
+  presentationMode: false,
+  spotlightActive: false,
+  readOnlyView: false,
+  embedMode: false,
   imageEditElementId: null,
   mathCodeEditElementId: null,
   pdfImportOpen: false,
@@ -111,6 +132,8 @@ export const useAppStore = create<AppState>((set) => ({
       showLibraryPanel: false,
       showCodePanel: false,
       showAIPanel: false,
+      showCommentsPanel: false,
+      showSnapshotsPanel: false,
     })),
   toggleHistoryPanel: () =>
     set((s) => ({
@@ -119,6 +142,8 @@ export const useAppStore = create<AppState>((set) => ({
       showLibraryPanel: false,
       showCodePanel: false,
       showAIPanel: false,
+      showCommentsPanel: false,
+      showSnapshotsPanel: false,
     })),
   toggleLibraryPanel: () =>
     set((s) => ({
@@ -127,6 +152,8 @@ export const useAppStore = create<AppState>((set) => ({
       showHistoryPanel: false,
       showCodePanel: false,
       showAIPanel: false,
+      showCommentsPanel: false,
+      showSnapshotsPanel: false,
     })),
   toggleCodePanel: () =>
     set((s) => ({
@@ -135,6 +162,8 @@ export const useAppStore = create<AppState>((set) => ({
       showHistoryPanel: false,
       showLibraryPanel: false,
       showAIPanel: false,
+      showCommentsPanel: false,
+      showSnapshotsPanel: false,
     })),
   toggleAIPanel: () =>
     set((s) => ({
@@ -143,11 +172,38 @@ export const useAppStore = create<AppState>((set) => ({
       showHistoryPanel: false,
       showLibraryPanel: false,
       showCodePanel: false,
+      showCommentsPanel: false,
+      showSnapshotsPanel: false,
+    })),
+  toggleCommentsPanel: () =>
+    set((s) => ({
+      showCommentsPanel: !s.showCommentsPanel,
+      showLayersPanel: false,
+      showHistoryPanel: false,
+      showLibraryPanel: false,
+      showCodePanel: false,
+      showAIPanel: false,
+      showSnapshotsPanel: false,
+    })),
+  toggleSnapshotsPanel: () =>
+    set((s) => ({
+      showSnapshotsPanel: !s.showSnapshotsPanel,
+      showLayersPanel: false,
+      showHistoryPanel: false,
+      showLibraryPanel: false,
+      showCodePanel: false,
+      showAIPanel: false,
+      showCommentsPanel: false,
     })),
   setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
   setShortcutsModalOpen: (shortcutsModalOpen) => set({ shortcutsModalOpen }),
   setExportModalOpen: (exportModalOpen) => set({ exportModalOpen }),
+  setShareModalOpen: (shareModalOpen) => set({ shareModalOpen }),
   setAiSettingsModalOpen: (aiSettingsModalOpen) => set({ aiSettingsModalOpen }),
+  setPresentationMode: (presentationMode) => set({ presentationMode }),
+  setSpotlightActive: (spotlightActive) => set({ spotlightActive }),
+  setReadOnlyView: (readOnlyView) => set({ readOnlyView }),
+  setEmbedMode: (embedMode) => set({ embedMode }),
   setImageEditElementId: (imageEditElementId) => set({ imageEditElementId }),
   setMathCodeEditElementId: (mathCodeEditElementId) => set({ mathCodeEditElementId }),
   setPdfImportOpen: (pdfImportOpen) => set({ pdfImportOpen }),

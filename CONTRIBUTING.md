@@ -1,6 +1,6 @@
-# Contributing to SketchForge
+# Contributing to Sketchy
 
-Thank you for helping improve SketchForge! All contributions follow MIT licensing and must stay 100% original (never copy third-party proprietary whiteboard code or assets).
+Thank you for helping improve Sketchy! All contributions follow MIT licensing and must stay 100% original (never copy third-party proprietary whiteboard code or assets).
 
 ## Development Setup
 
@@ -19,7 +19,7 @@ npm run typecheck  # tsc -b --noEmit (strict mode)
 npm run lint       # eslint .
 npm test           # Vitest unit tests + 10k R-tree benchmark
 npm run build      # Vite production PWA build
-npm run build:lib  # Standalone <SketchForge /> React embed package
+npm run build:lib  # Standalone <Sketchy /> React embed package
 npm run test:e2e   # Full Playwright end-to-end suite
 ```
 

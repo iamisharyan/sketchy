@@ -39,7 +39,7 @@ export interface TranslationDict {
 }
 
 export const en: TranslationDict = {
-  appName: 'SketchForge',
+  appName: 'Sketchy',
   tagline: 'Hand-drawn charm meets structured diagramming power',
   dashboard: 'Boards Dashboard',
   templates: 'Templates',
@@ -67,7 +67,7 @@ export const en: TranslationDict = {
   theme: 'Theme',
   language: 'Language',
   plugins: 'Plugins',
-  welcomeTitle: 'Welcome to SketchForge',
+  welcomeTitle: 'Welcome to Sketchy',
   welcomeSubtitle: 'Start from a curated template or open a blank infinite canvas.',
   blankBoard: 'Blank Canvas',
   startTour: 'Take Interactive Tour',
@@ -77,7 +77,7 @@ export const en: TranslationDict = {
 };
 
 export const hi: TranslationDict = {
-  appName: 'स्केचफोर्ज (SketchForge)',
+  appName: 'स्केची (Sketchy)',
   tagline: 'हाथ से बने आकर्षण और संरचित डायग्रामिंग की शक्ति',
   dashboard: 'बोर्ड डैशबोर्ड',
   templates: 'टेम्पलेट्स',
@@ -105,7 +105,7 @@ export const hi: TranslationDict = {
   theme: 'थीम',
   language: 'भाषा',
   plugins: 'प्लगइन्स',
-  welcomeTitle: 'SketchForge में आपका स्वागत है',
+  welcomeTitle: 'Sketchy में आपका स्वागत है',
   welcomeSubtitle: 'एक टेम्पलेट से शुरू करें या खाली अनंत कैनवास खोलें।',
   blankBoard: 'खाली कैनवास',
   startTour: 'इंटरैक्टिव टूर शुरू करें',
@@ -115,7 +115,7 @@ export const hi: TranslationDict = {
 };
 
 export const es: TranslationDict = {
-  appName: 'SketchForge',
+  appName: 'Sketchy',
   tagline: 'Encanto hecho a mano con potencia de diagramación estructurada',
   dashboard: 'Panel de Tableros',
   templates: 'Plantillas',
@@ -143,7 +143,7 @@ export const es: TranslationDict = {
   theme: 'Tema',
   language: 'Idioma',
   plugins: 'Complementos',
-  welcomeTitle: 'Bienvenido a SketchForge',
+  welcomeTitle: 'Bienvenido a Sketchy',
   welcomeSubtitle: 'Comienza desde una plantilla o abre un lienzo infinito en blanco.',
   blankBoard: 'Lienzo en Blanco',
   startTour: 'Iniciar Tour Interactivo',
@@ -153,7 +153,7 @@ export const es: TranslationDict = {
 };
 
 export const fr: TranslationDict = {
-  appName: 'SketchForge',
+  appName: 'Sketchy',
   tagline: 'Charme dessiné à la main et puissance de diagramme structuré',
   dashboard: 'Tableau des Projets',
   templates: 'Modèles',
@@ -181,7 +181,7 @@ export const fr: TranslationDict = {
   theme: 'Thème',
   language: 'Langue',
   plugins: 'Extensions',
-  welcomeTitle: 'Bienvenue sur SketchForge',
+  welcomeTitle: 'Bienvenue sur Sketchy',
   welcomeSubtitle: 'Démarrez avec un modèle ou ouvrez une toile infinie vierge.',
   blankBoard: 'Toile Vierge',
   startTour: 'Démarrer la Visite',
@@ -191,7 +191,7 @@ export const fr: TranslationDict = {
 };
 
 export const de: TranslationDict = {
-  appName: 'SketchForge',
+  appName: 'Sketchy',
   tagline: 'Handgezeichneter Charme trifft strukturierte Diagramm-Power',
   dashboard: 'Board-Übersicht',
   templates: 'Vorlagen',
@@ -219,7 +219,7 @@ export const de: TranslationDict = {
   theme: 'Design',
   language: 'Sprache',
   plugins: 'Plugins',
-  welcomeTitle: 'Willkommen bei SketchForge',
+  welcomeTitle: 'Willkommen bei Sketchy',
   welcomeSubtitle: 'Starte mit einer Vorlage oder öffne eine leere Leinwand.',
   blankBoard: 'Leere Leinwand',
   startTour: 'Tour starten',
@@ -229,7 +229,7 @@ export const de: TranslationDict = {
 };
 
 export const ar: TranslationDict = {
-  appName: 'SketchForge',
+  appName: 'Sketchy',
   tagline: 'جمال الرسم اليدوي مع قوة المخططات الاحترافية',
   dashboard: 'لوحة المشاريع',
   templates: 'القوالب',
@@ -257,7 +257,7 @@ export const ar: TranslationDict = {
   theme: 'المظهر',
   language: 'اللغة',
   plugins: 'الإضافات',
-  welcomeTitle: 'مرحباً بك في SketchForge',
+  welcomeTitle: 'مرحباً بك في Sketchy',
   welcomeSubtitle: 'ابدأ من قالب جاهز أو افتح مساحة عمل فارغة.',
   blankBoard: 'لوحة فارغة',
   startTour: 'ابدأ الجولة التفاعلية',

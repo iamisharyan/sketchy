@@ -192,7 +192,7 @@ export const WelcomeTemplatesModal: React.FC = () => {
               <input
                 ref={fileRef}
                 type="file"
-                accept=".sketchforge,.json,.excalidraw"
+                accept=".sketchy,.sketchforge,.json,.excalidraw"
                 className="hidden"
                 onChange={(e) => void handleImportFile(e)}
               />

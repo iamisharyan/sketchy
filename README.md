@@ -1,7 +1,7 @@
-# SketchForge
+# Sketchy
 
 **Open-source, local-first, hand-drawn and structured diagramming whiteboard.**  
-SketchForge pairs the warmth of hand-drawn sketching (`roughjs` + `perfect-freehand`) with structured engineering diagramming—smart obstacle-avoiding connectors, real editable tables, live Mermaid/PlantUML two-way diagrams, LaTeX math, bring-your-own-key AI, real-time end-to-end encrypted Yjs collaboration, slide presentation mode, multi-language RTL UI, and a 100/100 offline-capable PWA. Every feature is free and built 100% original under the MIT License.
+Sketchy pairs the warmth of hand-drawn sketching (`roughjs` + `perfect-freehand`) with structured engineering diagramming—smart obstacle-avoiding connectors, real editable tables, live Mermaid/PlantUML two-way diagrams, LaTeX math, bring-your-own-key AI, real-time end-to-end encrypted Yjs collaboration, slide presentation mode, multi-language RTL UI, and a 100/100 offline-capable PWA. Every feature is free and built 100% original under the MIT License.
 
 ---
 
@@ -11,7 +11,7 @@ SketchForge pairs the warmth of hand-drawn sketching (`roughjs` + `perfect-freeh
 
 ```bash
 npm install
-npm run dev       # Start SketchForge web studio at http://127.0.0.1:5173
+npm run dev       # Start Sketchy web studio at http://127.0.0.1:5173
 ```
 
 In a second terminal, start the real-time Yjs collaboration WebSocket server:
@@ -25,8 +25,8 @@ npm run server    # Starts ws://127.0.0.1:1234 (configure PORT env var as needed
 ```bash
 npm run build     # Production PWA build -> dist/ (includes sw.js + manifest.webmanifest)
 npm run preview   # Preview production PWA locally
-npm run build:lib # Build standalone <SketchForge /> React package -> dist-lib/
-npm run mcp       # Start stdio MCP JSON-RPC server (env SKETCHFORGE_BOARD_FILE)
+npm run build:lib # Build standalone <Sketchy /> React package -> dist-lib/
+npm run mcp       # Start stdio MCP JSON-RPC server (env SKETCHY_BOARD_FILE)
 ```
 
 ### 3. One-Command Self-Hosting (Docker)
@@ -75,7 +75,7 @@ Measured on Chromium against a live canvas populated with **10,000 rectangles**:
 - **Complete Core Whiteboard:** 20+ tools (select/marquee/lasso, hand, shapes, configurable polygon/star, line/polyline/arrow/connector, pressure-sensitive pen & highlighter, text, smooth eraser, laser pointer, image, frame), roughness slider (`0` crisp vector to hand-drawn), gradient/dots/hachure fills, layered inspector, visual undo/redo history, and `Ctrl/Cmd+K` Command Palette.
 - **Diagramming Superpowers:** Obstacle-avoiding orthogonal elbow connectors, editable tables with CSV/Excel paste, cell merge & sort, rapid `Tab`/`Enter` Mind Maps with collapse/expand, flowchart/UML/ER/BPMN/Cloud/Network/UI shape kits + **9,352 searchable icons** (Tabler & Lucide), LaTeX math (`katex`), Prism code blocks, two-way Mermaid/PlantUML editor, SVG/PDF page import, and embedded sites/videos.
 - **Local-First & AI:** IndexedDB autosave with crash recovery, 10 built-in board templates, Boards Dashboard with folders/stars/thumbnails, interactive Onboarding Tour, and browser-only BYOK AI (Gemini, OpenAI, Anthropic, Ollama) with ghost preview & Accept/Reject.
-- **Collaborate, Present & Extend:** Yjs WebSocket collaboration (`yjs` + `y-websocket` + `y-indexeddb`), password-protected links, AES-GCM E2EE option, roles, pinned comments with `@mentions`, Frame-based slide Presentation Mode with spotlight & speaker notes, PNG/SVG/multi-page PDF/Markdown/Excalidraw exports, **6 languages** (`en`, `hi`, `es`, `fr`, `de`, `ar` RTL), High-Contrast/Color-Blind-Safe modes, `<SketchForge />` React embed package, and documented [Plugin API](./docs/plugin-api.md).
+- **Collaborate, Present & Extend:** Yjs WebSocket collaboration (`yjs` + `y-websocket` + `y-indexeddb`), password-protected links, AES-GCM E2EE option, roles, pinned comments with `@mentions`, Frame-based slide Presentation Mode with spotlight & speaker notes, PNG/SVG/multi-page PDF/Markdown/Excalidraw exports, **6 languages** (`en`, `hi`, `es`, `fr`, `de`, `ar` RTL), High-Contrast/Color-Blind-Safe modes, `<Sketchy />` React embed package, and documented [Plugin API](./docs/plugin-api.md).
 
 Full checklist: [FEATURES.md](./FEATURES.md) | Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md) | Scene Format: [docs/scene-format.md](./docs/scene-format.md) | Plugin & Embed SDK: [docs/plugin-api.md](./docs/plugin-api.md)
 

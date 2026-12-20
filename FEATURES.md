@@ -1,4 +1,4 @@
-# SketchForge Feature Matrix
+# Sketchy Feature Matrix
 
 All planned features across Milestones 1–5 and infrastructure deliverables are implemented and verified.
 
@@ -28,7 +28,7 @@ All planned features across Milestones 1–5 and infrastructure deliverables are
 
 ## AI Features — Bring Your Own Key (Milestone 3)
 - [x] Browser-only BYOK API Key & endpoint settings (Gemini, OpenAI, Anthropic, Local Ollama)
-- [x] Text-to-Diagram natural-language generator into editable native SketchForge shapes & connectors
+- [x] Text-to-Diagram natural-language generator into editable native Sketchy shapes & connectors
 - [x] Sketch-to-Clean geometric & arrow recognizer converting freehand strokes to tidy diagrams
 - [x] Explain / Summarize Board, Expand Selected Idea, Clean Up & Align Board actions
 - [x] Non-destructive Ghost Diff Preview with explicit Accept / Reject before mutating the canvas
@@ -39,17 +39,17 @@ All planned features across Milestones 1–5 and infrastructure deliverables are
 - [x] Pinned comment threads with `@mentions`, replies, and Resolve toggle
 - [x] Named Version History Snapshots with one-click restore
 - [x] Presentation Mode: Frames become slides with speaker notes, transitions, timer, laser/spotlight overlay, and presenter navigation
-- [x] Multi-format Export: PNG (`1x–4x`, transparent option, Copy as Image), SVG, multi-page PDF (`pages` or `frames`), JSON (`.sketchforge.json` & `.excalidraw`), Markdown + Mermaid, iframe embed HTML (handles RTL & emoji cleanly)
+- [x] Multi-format Export: PNG (`1x–4x`, transparent option, Copy as Image), SVG, multi-page PDF (`pages` or `frames`), JSON (`.sketchy.json` & `.excalidraw`), Markdown + Mermaid, iframe embed HTML (handles RTL & emoji cleanly)
 - [x] Shareable URL-compressed Read-Only Snapshot & Embeddable `<iframe>` mode (`?view=readonly&embed=1`)
 
 ## UX, Localization, Extensibility & Infrastructure (Milestone 5)
-- [x] Distinctive SketchForge logo/wordmark, Light/Dark/System themes, reduced-motion & smooth micro-animations
+- [x] Distinctive Sketchy logo/wordmark, Light/Dark/System themes, reduced-motion & smooth micro-animations
 - [x] Welcome Gallery with 10 templates (Brainstorm, Retro, User Flow, ERD, System Arch, Kanban, Wireframe, Mind Map, SWOT, Timeline) & Interactive Onboarding Tour
 - [x] Responsive touch & stylus support (pressure curves, pen palm-rejection, pinch-to-zoom, adaptive wrapping toolbar)
 - [x] Accessibility: ARIA labels & roles, High-Contrast mode, Reduced-Motion toggle, Okabe-Ito Color-Blind-Safe Palette (Lighthouse Accessibility > 90)
 - [x] Internationalization: English (`en`), Hindi (`hi`), Spanish (`es`), French (`fr`), German (`de`), Arabic (`ar` with automatic `dir="rtl"`)
 - [x] Boards Dashboard: search, folders CRUD, star, recents, rename, duplicate, delete, live thumbnails, import/export
 - [x] Offline PWA (`vite-plugin-pwa` + IndexedDB autosave & crash recovery, Lighthouse PWA 100)
-- [x] Documented Plugin API (`docs/plugin-api.md`) + built-in plugins + UI manager + `<SketchForge />` React embed package (`vite.config.lib.ts`)
+- [x] Documented Plugin API (`docs/plugin-api.md`) + built-in plugins + UI manager + `<Sketchy />` React embed package (`vite.config.lib.ts`)
 - [x] Optional MCP stdio JSON-RPC server (`mcp/index.ts`, `npm run mcp`)
 - [x] Self-hosting `Dockerfile` & `docker-compose.yml`

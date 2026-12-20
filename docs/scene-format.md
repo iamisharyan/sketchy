@@ -1,6 +1,6 @@
-# SketchForge Scene Format (v1)
+# Sketchy Scene Format (v1)
 
-This document specifies the versioned JSON format (`.sketchforge.json`) used by SketchForge for file export, local IndexedDB persistence, crash recovery, and migration from `.excalidraw` files.
+This document specifies the versioned JSON format (`.sketchy.json`) used by Sketchy for file export, local IndexedDB persistence, crash recovery, and migration from `.excalidraw` files.
 
 ## Top-Level Envelope
 

@@ -140,7 +140,7 @@ export const BoardsDashboard: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${src.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'board'}.sketchforge.json`;
+    a.download = `${src.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'board'}.sketchy.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -155,7 +155,7 @@ export const BoardsDashboard: React.FC = () => {
         const nextDoc = await loadBoardFromDb(remaining[0].id);
         if (nextDoc) loadDocument(nextDoc);
       } else {
-        const fresh = createEmptyDocument('SketchForge Board');
+        const fresh = createEmptyDocument('Sketchy Board');
         await saveBoardToDb(fresh);
         loadDocument(fresh);
       }
@@ -341,7 +341,7 @@ export const BoardsDashboard: React.FC = () => {
                 <input
                   ref={importRef}
                   type="file"
-                  accept=".sketchforge,.json,.excalidraw"
+                  accept=".sketchy,.sketchforge,.json,.excalidraw"
                   className="hidden"
                   onChange={(e) => void handleImport(e)}
                 />

@@ -674,7 +674,7 @@ export const WhiteboardCanvas: React.FC = () => {
           } else {
             const doc = migrateDocument(parsed);
             useSceneStore.getState().loadDocument(doc);
-            useAppStore.getState().showToast('Imported SketchForge file');
+            useAppStore.getState().showToast('Imported Sketchy file');
           }
         } catch {
           useAppStore.getState().showToast('Invalid JSON file');
@@ -730,7 +730,7 @@ export const WhiteboardCanvas: React.FC = () => {
       <canvas
         ref={canvasRef}
         data-testid="whiteboard-canvas"
-        aria-label="SketchForge interactive drawing canvas"
+        aria-label="Sketchy interactive drawing canvas"
         className="block h-full w-full touch-none"
       />
       {!presentationMode && !embedMode && (

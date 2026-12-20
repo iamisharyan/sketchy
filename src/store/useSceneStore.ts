@@ -219,7 +219,7 @@ function schedulePersist(doc: SketchForgeDocument): void {
   }, 450);
 }
 
-const initialDoc = createEmptyDocument('SketchForge Board');
+const initialDoc = createEmptyDocument('Sketchy Board');
 const initialPage = initialDoc.pages[0];
 const initialSpatial = new SpatialIndex();
 

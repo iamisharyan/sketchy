@@ -1,4 +1,4 @@
-# Stage 1: Build SketchForge Web App
+# Stage 1: Build Sketchy Web App
 FROM node:22-alpine AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./

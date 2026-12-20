@@ -83,7 +83,7 @@ describe('Milestone 5: Templates, i18n, Plugins & MCP', () => {
       const initRes = processJsonRpcRequest({ id: 1, method: 'initialize' }) as {
         result: { serverInfo: { name: string } };
       };
-      expect(initRes.result.serverInfo.name).toBe('sketchforge-mcp');
+      expect(initRes.result.serverInfo.name).toBe('sketchy-mcp');
 
       const listRes = processJsonRpcRequest({ id: 2, method: 'tools/list' }) as {
         result: { tools: { name: string }[] };

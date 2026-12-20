@@ -1,6 +1,6 @@
-# SketchForge Plugin & Embed SDK Guide
+# Sketchy Plugin & Embed SDK Guide
 
-SketchForge exposes both a runtime **Plugin Registry API** (for custom tools, shape renderers, and export formats) and a standalone **`<SketchForge />` React Embed Component** built via `npm run build:lib`.
+Sketchy exposes both a runtime **Plugin Registry API** (for custom tools, shape renderers, and export formats) and a standalone **`<Sketchy />` React Embed Component** built via `npm run build:lib`.
 
 ---
 
@@ -46,7 +46,7 @@ export interface SketchForgePlugin {
 ### Registering a Plugin
 
 ```ts
-import { pluginRegistry } from 'sketchforge';
+import { pluginRegistry } from 'sketchy';
 
 pluginRegistry.register({
   id: 'acme.kpi-card',
@@ -94,9 +94,9 @@ pluginRegistry.register({
 
 ---
 
-## 2. Public `<SketchForge />` React Package
+## 2. Public `<Sketchy />` React Package
 
-Build the library bundle (`dist-lib/sketchforge-embed.js`):
+Build the library bundle (`dist-lib/sketchy-embed.js`):
 
 ```bash
 npm run build:lib
@@ -105,13 +105,13 @@ npm run build:lib
 Usage inside any React 19+ host application:
 
 ```tsx
-import { SketchForge, createEmptyDocument } from './dist-lib/sketchforge-embed';
+import { Sketchy, createEmptyDocument } from './dist-lib/sketchy-embed';
 
 export function MyWorkspace() {
   const initialData = createEmptyDocument('Embedded Diagram');
   return (
     <div style={{ width: '100%', height: '640px' }}>
-      <SketchForge
+      <Sketchy
         initialData={initialData}
         theme="system"
         language="en"
@@ -127,7 +127,7 @@ export function MyWorkspace() {
 
 ## 3. Optional MCP Server (`mcp/index.ts`)
 
-Run the Model Context Protocol stdio JSON-RPC server so external AI agents can inspect or draw onto a SketchForge board file (`SKETCHFORGE_BOARD_FILE`):
+Run the Model Context Protocol stdio JSON-RPC server so external AI agents can inspect or draw onto a Sketchy board file (`SKETCHY_BOARD_FILE`):
 
 ```bash
 npm run mcp

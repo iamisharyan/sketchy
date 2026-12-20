@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'icons/*.png'],
       manifest: {
-        name: 'SketchForge — Whiteboard & Diagramming Studio',
-        short_name: 'SketchForge',
+        name: 'Sketchy — Whiteboard & Diagramming Studio',
+        short_name: 'Sketchy',
         description:
           'Open-source, local-first, hand-drawn and structured diagramming whiteboard with real-time CRDT collaboration.',
         theme_color: '#4f46e5',

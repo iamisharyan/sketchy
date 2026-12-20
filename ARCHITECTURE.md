@@ -1,8 +1,8 @@
-# SketchForge Architecture
+# Sketchy Architecture
 
 ## 1. High-Level System Overview
 
-SketchForge is an offline-first, high-performance canvas application built on five decoupled layers:
+Sketchy is an offline-first, high-performance canvas application built on five decoupled layers:
 
 ```
 +-------------------------------------------------------------------+
@@ -41,7 +41,7 @@ SketchForge is an offline-first, high-performance canvas application built on fi
 
 ## 2. Two-Layer Rendering Pipeline (`CanvasEngine`)
 
-Instead of mounting DOM or SVG nodes per element, SketchForge uses a dual-canvas HTML5 2D architecture:
+Instead of mounting DOM or SVG nodes per element, Sketchy uses a dual-canvas HTML5 2D architecture:
 
 1. **Static Offscreen Cache Canvas (`staticCanvas`)**:
    - Rebuilt only when scene elements change (`staticDirtyCounter`), theme changes, or page switches.

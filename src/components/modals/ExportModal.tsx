@@ -43,7 +43,7 @@ export const ExportModal: React.FC = () => {
   const [selectionOnly, setSelectionOnly] = useState(false);
   const [pdfMode, setPdfMode] = useState<'pages' | 'frames'>('pages');
 
-  const safeSlug = doc.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'sketchforge';
+  const safeSlug = doc.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'sketchy';
   const selIds = selectionOnly && selectedIds.length > 0 ? selectedIds : undefined;
 
   const embedCode = (() => {
@@ -185,14 +185,14 @@ export const ExportModal: React.FC = () => {
                 data-testid="export-json-btn"
                 onClick={() => {
                   triggerDownload(
-                    `${safeSlug}.sketchforge.json`,
+                    `${safeSlug}.sketchy.json`,
                     new Blob([serializeDocument(doc)], { type: 'application/json' }),
                   );
-                  showToast('Exported .sketchforge.json');
+                  showToast('Exported .sketchy.json');
                 }}
                 className="sf-btn flex items-center justify-center gap-2 rounded-xl border border-[var(--sf-border)] py-2 font-medium hover:bg-[var(--sf-surface-muted)]"
               >
-                JSON (.sketchforge)
+                JSON (.sketchy)
               </button>
 
               <button

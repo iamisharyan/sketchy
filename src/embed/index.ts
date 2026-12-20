@@ -1,4 +1,4 @@
-export { SketchForge, type SketchForgeProps } from './SketchForge';
+export { SketchForge, SketchForge as Sketchy, type SketchForgeProps } from './SketchForge';
 export { pluginRegistry } from '@/plugins/PluginRegistry';
 export { registerBuiltinPlugins, BUILTIN_PLUGINS } from '@/plugins/builtinPlugins';
 export { BOARD_TEMPLATES, type BoardTemplate } from '@/core/templates/templates';

@@ -35,7 +35,7 @@ export const Logo: React.FC<LogoProps> = ({ compact = false, className = '' }) =
       </svg>
       {!compact && (
         <span className="text-sm font-bold tracking-tight text-[var(--sf-text)]">
-          Sketch<span className="text-[var(--sf-accent)]">Forge</span>
+          Sketch<span className="text-[var(--sf-accent)]">y</span>
         </span>
       )}
     </div>

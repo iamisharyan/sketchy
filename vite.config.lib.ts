@@ -19,8 +19,8 @@ export default defineConfig({
     sourcemap: true,
     lib: {
       entry: path.resolve(__dirname, 'src/embed/index.ts'),
-      name: 'SketchForgeEmbed',
-      fileName: 'sketchforge-embed',
+      name: 'SketchyEmbed',
+      fileName: 'sketchy-embed',
       formats: ['es'],
     },
     rollupOptions: {

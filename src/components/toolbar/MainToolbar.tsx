@@ -182,7 +182,7 @@ export const MainToolbar: React.FC = () => {
             <DropdownMenu.Trigger asChild>
               <button
                 type="button"
-                aria-label="SketchForge File Menu"
+                aria-label="Sketchy File Menu"
                 data-testid="file-menu-trigger"
                 className="sf-btn flex items-center gap-1.5 rounded-lg px-1.5 py-1 hover:bg-[var(--sf-surface-muted)]"
               >
@@ -260,15 +260,15 @@ export const MainToolbar: React.FC = () => {
                 <DropdownMenu.Item
                   onSelect={() => {
                     downloadTextFile(
-                      `${doc.name.toLowerCase().replace(/\s+/g, '-')}.sketchforge.json`,
+                      `${doc.name.toLowerCase().replace(/\s+/g, '-')}.sketchy.json`,
                       serializeDocument(doc),
                     );
-                    showToast('Exported .sketchforge.json');
+                    showToast('Exported .sketchy.json');
                   }}
                   className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 outline-none hover:bg-[var(--sf-surface-muted)]"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Quick Export .sketchforge.json
+                  Quick Export .sketchy.json
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
                   onSelect={() => {
@@ -737,7 +737,7 @@ export const MainToolbar: React.FC = () => {
               showToast('Imported .excalidraw file');
             } else {
               loadDocument(migrateDocument(parsed));
-              showToast('Imported SketchForge file');
+              showToast('Imported Sketchy file');
             }
           } catch {
             showToast('Could not parse file');

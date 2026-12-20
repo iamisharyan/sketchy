@@ -15,7 +15,7 @@ export interface McpToolResult {
   isError?: boolean;
 }
 
-const DEFAULT_BOARD_PATH = path.resolve(process.env.SKETCHFORGE_BOARD_FILE || 'sketchforge-mcp-board.json');
+const DEFAULT_BOARD_PATH = path.resolve(process.env.SKETCHY_BOARD_FILE || process.env.SKETCHFORGE_BOARD_FILE || 'sketchy-mcp-board.json');
 
 export function loadOrCreateBoardFile(filePath = DEFAULT_BOARD_PATH): SketchForgeDocument {
   if (fs.existsSync(filePath)) {
@@ -35,7 +35,7 @@ export function saveBoardFile(doc: SketchForgeDocument, filePath = DEFAULT_BOARD
 export const MCP_TOOLS = [
   {
     name: 'get_board',
-    description: 'Read summary, pages, and active elements from the SketchForge board file.',
+    description: 'Read summary, pages, and active elements from the Sketchy board file.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -78,7 +78,7 @@ export const MCP_TOOLS = [
   },
   {
     name: 'import_mermaid',
-    description: 'Parse a Mermaid or PlantUML diagram into editable native SketchForge elements.',
+    description: 'Parse a Mermaid or PlantUML diagram into editable native Sketchy elements.',
     inputSchema: {
       type: 'object',
       required: ['code'],
@@ -216,7 +216,7 @@ export function processJsonRpcRequest(req: { id?: unknown; method: string; param
       result: {
         protocolVersion: '2024-11-05',
         capabilities: { tools: {} },
-        serverInfo: { name: 'sketchforge-mcp', version: '1.0.0' },
+        serverInfo: { name: 'sketchy-mcp', version: '1.0.0' },
       },
     };
   }

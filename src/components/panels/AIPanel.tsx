@@ -79,7 +79,7 @@ export const AIPanel: React.FC = () => {
       const page = scene.getActivePage();
       const boardJson = summarizeBoardForAI(page, scene.selectedIds);
       const sysPrompt = options?.readOnlyExplain
-        ? 'You are SketchForge AI. Explain and summarize the user whiteboard clearly in concise bullet points based on the JSON scene.'
+        ? 'You are Sketchy AI. Explain and summarize the user whiteboard clearly in concise bullet points based on the JSON scene.'
         : SYSTEM_DIAGRAM_PROMPT;
 
       const fullPrompt = `${instruction}\n\nCurrent Board State:\n${boardJson}`;

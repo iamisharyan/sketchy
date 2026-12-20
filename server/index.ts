@@ -85,11 +85,11 @@ export function createCollabServer(port = Number(process.env.PORT || 1234)) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     if (req.url === '/health') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, service: 'sketchforge-collab', rooms: rooms.size }));
+      res.end(JSON.stringify({ ok: true, service: 'sketchy-collab', rooms: rooms.size }));
       return;
     }
     res.writeHead(200, { 'Content-Type': 'text/plain' });
-    res.end('SketchForge Yjs Collaboration Server');
+    res.end('Sketchy Yjs Collaboration Server');
   });
 
   const wss = new WebSocketServer({ noServer: true });
@@ -214,6 +214,6 @@ if (isMain) {
   const port = Number(process.env.PORT || 1234);
   const srv = createCollabServer(port);
   void srv.listen().then((boundPort) => {
-    console.log(`SketchForge Collab Server listening on http://localhost:${boundPort}`);
+    console.log(`Sketchy Collab Server listening on http://localhost:${boundPort}`);
   });
 }

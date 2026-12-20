@@ -60,7 +60,7 @@ export const AISettingsModal: React.FC = () => {
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               Your API keys stay strictly in your browser&apos;s localStorage and call your chosen
-              provider directly. SketchForge never sees or proxies your keys.
+              provider directly. Sketchy never sees or proxies your keys.
             </span>
           </div>
 

@@ -1,1 +1,1 @@
-{"root":["./vite.config.ts","./vitest.config.ts","./playwright.config.ts","./server/index.ts","./e2e/ai.spec.ts","./e2e/canvas.spec.ts","./e2e/collab-present-export.spec.ts","./e2e/diagramming.spec.ts"],"version":"5.9.3"}
+{"root":["./vite.config.ts","./vite.config.lib.ts","./vitest.config.ts","./playwright.config.ts","./server/index.ts","./mcp/index.ts","./e2e/ai.spec.ts","./e2e/canvas.spec.ts","./e2e/collab-present-export.spec.ts","./e2e/diagramming.spec.ts","./e2e/offline-bench.spec.ts"],"version":"5.9.3"}

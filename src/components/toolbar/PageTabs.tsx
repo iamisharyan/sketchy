@@ -17,10 +17,9 @@ export const PageTabs: React.FC = () => {
     <div
       data-testid="page-tabs"
       className="sf-panel pointer-events-auto fixed bottom-3 left-7 z-20 flex max-w-[55vw] items-center gap-1 overflow-x-auto rounded-xl px-1.5 py-1"
-      role="tablist"
-      aria-label="Pages"
     >
-      {pages.map((page) => {
+      <div role="tablist" aria-label="Pages" className="flex items-center gap-1">
+        {pages.map((page) => {
         const active = page.id === activePageId;
         const isEditing = editingPageId === page.id;
         return (
@@ -86,6 +85,7 @@ export const PageTabs: React.FC = () => {
           </div>
         );
       })}
+      </div>
       <button
         type="button"
         data-testid="add-page-btn"

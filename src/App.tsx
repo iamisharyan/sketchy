@@ -2,13 +2,17 @@ import React, { useEffect } from 'react';
 import type { CollabRole } from '@/types/collab';
 import { decompressTokenToDocument } from '@/collab/crypto';
 import { WhiteboardCanvas } from '@/components/canvas/WhiteboardCanvas';
+import { BoardsDashboard } from '@/components/dashboard/BoardsDashboard';
 import { AISettingsModal } from '@/components/modals/AISettingsModal';
 import { CommandPalette } from '@/components/modals/CommandPalette';
 import { ExportModal } from '@/components/modals/ExportModal';
 import { ImageEditModal, PdfImportModal } from '@/components/modals/ImageEditModal';
 import { EmbedModal, MathCodeModal } from '@/components/modals/MathCodeModal';
+import { PreferencesAndPluginsModal } from '@/components/modals/PreferencesAndPluginsModal';
 import { ShareModal } from '@/components/modals/ShareModal';
 import { ShortcutsModal } from '@/components/modals/ShortcutsModal';
+import { WelcomeTemplatesModal } from '@/components/modals/WelcomeTemplatesModal';
+import { OnboardingTour } from '@/components/onboarding/OnboardingTour';
 import { AIPanel } from '@/components/panels/AIPanel';
 import { CodeDiagramPanel } from '@/components/panels/CodeDiagramPanel';
 import { CommentsPanel } from '@/components/panels/CommentsPanel';
@@ -22,8 +26,16 @@ import { MainToolbar } from '@/components/toolbar/MainToolbar';
 import { PageTabs } from '@/components/toolbar/PageTabs';
 import { ZoomControls } from '@/components/toolbar/ZoomControls';
 import { migrateDocument } from '@/core/serialization/migrate';
-import { listBoardMetas, loadBoardFromDb, readCrashRecoverySnapshot } from '@/persistence/indexedDb';
-import { useAppStore } from '@/store/useAppStore';
+import { getLanguageDir } from '@/i18n';
+import type { LanguageCode } from '@/i18n/locales';
+import { registerBuiltinPlugins } from '@/plugins/builtinPlugins';
+import {
+  listBoardMetas,
+  loadBoardFromDb,
+  loadPreference,
+  readCrashRecoverySnapshot,
+} from '@/persistence/indexedDb';
+import { useAppStore, type ThemeMode } from '@/store/useAppStore';
 import { useCollabStore } from '@/store/useCollabStore';
 import { useSceneStore } from '@/store/useSceneStore';
 
@@ -32,13 +44,14 @@ export const App: React.FC = () => {
   const setResolvedTheme = useAppStore((s) => s.setResolvedTheme);
   const highContrast = useAppStore((s) => s.highContrast);
   const reducedMotion = useAppStore((s) => s.reducedMotion);
+  const language = useAppStore((s) => s.language);
   const toastMessage = useAppStore((s) => s.toastMessage);
   const showToast = useAppStore((s) => s.showToast);
   const presentationMode = useAppStore((s) => s.presentationMode);
   const embedMode = useAppStore((s) => s.embedMode);
   const readOnlyView = useAppStore((s) => s.readOnlyView);
 
-  // Sync theme & accessibility classes on root
+  // Sync theme, accessibility & i18n RTL classes on root
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
@@ -47,11 +60,36 @@ export const App: React.FC = () => {
       document.documentElement.classList.toggle('dark', resolved === 'dark');
       document.documentElement.classList.toggle('high-contrast', highContrast);
       document.documentElement.classList.toggle('reduced-motion', reducedMotion);
+      document.documentElement.lang = language;
+      document.documentElement.dir = getLanguageDir(language);
     };
     apply();
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [theme, highContrast, reducedMotion, setResolvedTheme]);
+  }, [theme, highContrast, reducedMotion, language, setResolvedTheme]);
+
+  // Register built-in plugins and load UI preferences on mount
+  useEffect(() => {
+    registerBuiltinPlugins();
+    void (async () => {
+      const prefs = await loadPreference<{
+        theme?: ThemeMode;
+        language?: LanguageCode;
+        highContrast?: boolean;
+        reducedMotion?: boolean;
+        colorBlindPalette?: boolean;
+      }>('ui-prefs');
+      if (!prefs) return;
+      const store = useAppStore.getState();
+      if (prefs.theme) store.setTheme(prefs.theme);
+      if (prefs.language) store.setLanguage(prefs.language);
+      if (typeof prefs.highContrast === 'boolean') store.setHighContrast(prefs.highContrast);
+      if (typeof prefs.reducedMotion === 'boolean') store.setReducedMotion(prefs.reducedMotion);
+      if (typeof prefs.colorBlindPalette === 'boolean') {
+        store.setColorBlindPalette(prefs.colorBlindPalette);
+      }
+    })();
+  }, []);
 
   // Handle URL-based read-only snapshots, embed mode, or collab room links; else restore local IndexedDB board
   useEffect(() => {
@@ -169,6 +207,10 @@ export const App: React.FC = () => {
       <PdfImportModal />
       <MathCodeModal />
       <EmbedModal />
+      <WelcomeTemplatesModal />
+      <BoardsDashboard />
+      <PreferencesAndPluginsModal />
+      <OnboardingTour />
 
       {toastMessage && (
         <div

@@ -119,7 +119,7 @@ export const ZoomControls: React.FC = () => {
         type="button"
         onClick={() => setViewport({ ...vp, zoom: 1 }, true)}
         title="Reset zoom to 100% (Ctrl+0)"
-        aria-label="Reset zoom"
+        aria-label={`${zoomPct}% — Reset zoom`}
         data-testid="zoom-reset-btn"
         className="sf-btn min-w-[46px] rounded-lg px-1.5 py-1 text-center font-mono text-[11px] font-semibold text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]"
       >

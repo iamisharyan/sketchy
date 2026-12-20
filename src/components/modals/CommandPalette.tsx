@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Search } from 'lucide-react';
+import { pluginRegistry } from '@/plugins/PluginRegistry';
 import { useAppStore } from '@/store/useAppStore';
 import { useSceneStore } from '@/store/useSceneStore';
 
@@ -36,6 +37,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ extraCommands = 
   const setAiSettingsModalOpen = useAppStore((s) => s.setAiSettingsModalOpen);
   const setPdfImportOpen = useAppStore((s) => s.setPdfImportOpen);
   const setEmbedModalOpen = useAppStore((s) => s.setEmbedModalOpen);
+  const setDashboardOpen = useAppStore((s) => s.setDashboardOpen);
+  const setWelcomeModalOpen = useAppStore((s) => s.setWelcomeModalOpen);
+  const startTour = useAppStore((s) => s.startTour);
+  const setPreferencesModalOpen = useAppStore((s) => s.setPreferencesModalOpen);
+  const setLanguage = useAppStore((s) => s.setLanguage);
   const setTheme = useAppStore((s) => s.setTheme);
   const resolvedTheme = useAppStore((s) => s.resolvedTheme);
 
@@ -103,7 +109,24 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ extraCommands = 
       { id: 'tool-embed', label: 'Embed Website / Video', category: 'Media', run: () => setEmbedModalOpen(true) },
       { id: 'import-pdf', label: 'Import PDF Pages', category: 'Media', run: () => setPdfImportOpen(true) },
       { id: 'page-add', label: 'Add New Page', category: 'Pages', run: () => scene.addPage() },
+      { id: 'open-dashboard', label: 'Open Boards Dashboard', category: 'Workspace', run: () => setDashboardOpen(true) },
+      { id: 'open-templates', label: 'Open Templates Gallery', category: 'Workspace', run: () => setWelcomeModalOpen(true) },
+      { id: 'start-tour', label: 'Start Interactive Tour', category: 'Workspace', run: () => startTour() },
+      { id: 'open-preferences', label: 'Preferences, Accessibility & Plugins', category: 'Workspace', run: () => setPreferencesModalOpen(true) },
+      { id: 'lang-ar', label: 'Switch Language to Arabic (RTL)', category: 'Language', run: () => setLanguage('ar') },
+      { id: 'lang-en', label: 'Switch Language to English', category: 'Language', run: () => setLanguage('en') },
       { id: 'theme-toggle', label: `Switch to ${resolvedTheme === 'dark' ? 'Light' : 'Dark'} Theme`, category: 'Appearance', run: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark') },
+      ...pluginRegistry.getTools().map((tool) => ({
+        id: `plugin-${tool.id}`,
+        label: tool.label,
+        category: 'Plugins',
+        shortcut: tool.shortcut,
+        run: () =>
+          tool.onActivate({
+            addElements: scene.addElements,
+            activePage: scene.getActivePage(),
+          }),
+      })),
       ...extraCommands,
     ];
     return list;
@@ -127,6 +150,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ extraCommands = 
     setAiSettingsModalOpen,
     setPdfImportOpen,
     setEmbedModalOpen,
+    setDashboardOpen,
+    setWelcomeModalOpen,
+    startTour,
+    setPreferencesModalOpen,
+    setLanguage,
     toggleMinimap,
     toggleRulers,
   ]);

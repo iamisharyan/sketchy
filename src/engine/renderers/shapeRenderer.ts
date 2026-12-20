@@ -15,6 +15,7 @@ import {
   getTriangleVertices,
 } from '@/core/geometry/math';
 import { getLinearWorldPoints } from '@/core/geometry/hitTest';
+import { pluginRegistry } from '@/plugins/PluginRegistry';
 import { renderCodeElement, renderMathElement } from './codeMathRenderer';
 import { renderFreehandElement } from './freehandRenderer';
 import {
@@ -393,6 +394,16 @@ export function renderElement(
   const w = Math.abs(el.width);
   const h = Math.abs(el.height);
   const gen = getRoughGenerator();
+
+  const pluginKey = typeof el.customData?.pluginRenderer === 'string' ? el.customData.pluginRenderer : null;
+  if (pluginKey) {
+    const customRenderer = pluginRegistry.getRenderer(pluginKey);
+    if (customRenderer) {
+      customRenderer.render(ctx, el);
+      ctx.restore();
+      return;
+    }
+  }
 
   switch (el.type) {
     case 'rectangle':

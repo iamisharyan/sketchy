@@ -8,6 +8,7 @@ import {
   Code2,
   Columns4,
   Command,
+  Compass,
   Diamond,
   Download,
   Eraser,
@@ -24,6 +25,8 @@ import {
   Keyboard,
   Lasso,
   Layers,
+  LayoutGrid,
+  LayoutTemplate,
   Lock,
   MessageCircle,
   MessageSquare,
@@ -35,6 +38,7 @@ import {
   Play,
   PlusSquare,
   Redo2,
+  Settings2,
   Share2,
   Shapes,
   Sigma,
@@ -145,6 +149,10 @@ export const MainToolbar: React.FC = () => {
   const setEmbedModalOpen = useAppStore((s) => s.setEmbedModalOpen);
   const setCommandPaletteOpen = useAppStore((s) => s.setCommandPaletteOpen);
   const setShortcutsModalOpen = useAppStore((s) => s.setShortcutsModalOpen);
+  const setDashboardOpen = useAppStore((s) => s.setDashboardOpen);
+  const setWelcomeModalOpen = useAppStore((s) => s.setWelcomeModalOpen);
+  const startTour = useAppStore((s) => s.startTour);
+  const setPreferencesModalOpen = useAppStore((s) => s.setPreferencesModalOpen);
   const showToast = useAppStore((s) => s.showToast);
 
   const collabPeersCount = useCollabStore((s) => s.peers.length);
@@ -167,7 +175,7 @@ export const MainToolbar: React.FC = () => {
 
   return (
     <>
-      <header className="pointer-events-none fixed top-6 right-3 left-7 z-30 flex flex-nowrap items-center justify-between gap-1.5">
+      <header className="pointer-events-none fixed top-6 right-3 left-7 z-30 flex flex-wrap items-center justify-between gap-1.5 xl:flex-nowrap">
         {/* Left: Brand, File Menu & Board Title */}
         <div className="sf-panel pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-1.5">
           <DropdownMenu.Root>
@@ -187,6 +195,39 @@ export const MainToolbar: React.FC = () => {
                 sideOffset={8}
                 className="sf-panel z-50 min-w-[220px] rounded-xl p-1.5 text-xs"
               >
+                <DropdownMenu.Item
+                  data-testid="menu-dashboard"
+                  onSelect={() => setDashboardOpen(true)}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 font-medium outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <LayoutGrid className="h-3.5 w-3.5 text-[var(--sf-accent)]" />
+                  Boards Dashboard
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  data-testid="menu-templates"
+                  onSelect={() => setWelcomeModalOpen(true)}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <LayoutTemplate className="h-3.5 w-3.5" />
+                  Templates Gallery (10)
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  data-testid="menu-tour"
+                  onSelect={() => startTour()}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <Compass className="h-3.5 w-3.5" />
+                  Interactive Tour
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  data-testid="menu-preferences"
+                  onSelect={() => setPreferencesModalOpen(true)}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 outline-none hover:bg-[var(--sf-surface-muted)]"
+                >
+                  <Settings2 className="h-3.5 w-3.5" />
+                  Preferences, i18n &amp; Plugins
+                </DropdownMenu.Item>
+                <DropdownMenu.Separator className="my-1 h-px bg-[var(--sf-border)]" />
                 <DropdownMenu.Item
                   onSelect={() => importInputRef.current?.click()}
                   className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 outline-none hover:bg-[var(--sf-surface-muted)]"
@@ -292,10 +333,10 @@ export const MainToolbar: React.FC = () => {
         </div>
 
         {/* Center: Primary Drawing Toolbar */}
-        <nav
+        <div
           aria-label="Drawing tools"
           role="toolbar"
-          className="sf-panel pointer-events-auto flex min-w-0 items-center gap-0 overflow-x-auto rounded-2xl px-1 py-1"
+          className="sf-panel pointer-events-auto order-last flex w-full min-w-0 items-center justify-center gap-0 overflow-x-auto rounded-2xl px-1 py-1 xl:order-none xl:w-auto xl:justify-start"
         >
           {TOOLS.map((t) => {
             const active = activeTool === t.id;
@@ -452,7 +493,7 @@ export const MainToolbar: React.FC = () => {
           >
             {toolLocked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
           </button>
-        </nav>
+        </div>
 
         {/* Right: Panel Toggles, Export, Present, Share, Command Palette & Theme */}
         <div className="sf-panel pointer-events-auto flex shrink-0 items-center gap-0.5 rounded-xl px-1.5 py-1.5">
@@ -633,6 +674,39 @@ export const MainToolbar: React.FC = () => {
             className="sf-btn flex items-center gap-0.5 rounded-lg bg-[var(--sf-surface-muted)] p-1 text-xs font-medium text-[var(--sf-text)] hover:opacity-85"
           >
             <Command className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDashboardOpen(true)}
+            title="Boards Dashboard"
+            aria-label="Boards Dashboard"
+            data-testid="open-dashboard-btn"
+            className="sf-btn rounded-lg p-1 text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]"
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setWelcomeModalOpen(true)}
+            title="Templates Gallery"
+            aria-label="Templates Gallery"
+            data-testid="open-templates-btn"
+            className="sf-btn rounded-lg p-1 text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]"
+          >
+            <LayoutTemplate className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPreferencesModalOpen(true)}
+            title="Preferences, Language, Accessibility & Plugins"
+            aria-label="Preferences and Plugins"
+            data-testid="open-preferences-btn"
+            className="sf-btn rounded-lg p-1 text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]"
+          >
+            <Settings2 className="h-3.5 w-3.5" />
           </button>
 
           <button

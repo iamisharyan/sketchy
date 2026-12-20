@@ -15,6 +15,7 @@ import { copySelectionAsPng, exportPageToPngBlob } from '@/core/export/exportPng
 import { exportPageToSvg } from '@/core/export/exportSvg';
 import { exportToExcalidrawJson } from '@/core/serialization/excalidraw';
 import { serializeDocument } from '@/core/serialization/sceneSchema';
+import { pluginRegistry } from '@/plugins/PluginRegistry';
 import { useAppStore } from '@/store/useAppStore';
 import { useSceneStore } from '@/store/useSceneStore';
 
@@ -207,6 +208,22 @@ export const ExportModal: React.FC = () => {
               >
                 .excalidraw
               </button>
+
+              {pluginRegistry.getExporters().map((exp) => (
+                <button
+                  key={exp.id}
+                  type="button"
+                  data-testid={`export-plugin-${exp.id}`}
+                  onClick={() => {
+                    const out = exp.exportDoc(doc);
+                    triggerDownload(`${safeSlug}.${exp.extension}`, new Blob([out], { type: exp.mimeType }));
+                    showToast(`Exported ${exp.label}`);
+                  }}
+                  className="sf-btn col-span-2 flex items-center justify-center gap-2 rounded-xl border border-[var(--sf-border)] py-2 font-medium hover:bg-[var(--sf-surface-muted)]"
+                >
+                  {exp.label}
+                </button>
+              ))}
             </div>
 
             {/* Multi-page PDF */}

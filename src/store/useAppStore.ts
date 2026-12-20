@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { EraserMode, SelectionMode, ToolType } from '@/types/tools';
+import type { LanguageCode } from '@/i18n/locales';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -38,6 +39,12 @@ interface AppState {
   highContrast: boolean;
   reducedMotion: boolean;
   colorBlindPalette: boolean;
+  language: LanguageCode;
+  dashboardOpen: boolean;
+  welcomeModalOpen: boolean;
+  tourActive: boolean;
+  tourStep: number;
+  preferencesModalOpen: boolean;
   toastMessage: string | null;
 
   setActiveTool: (tool: ToolType) => void;
@@ -74,6 +81,13 @@ interface AppState {
   setHighContrast: (enabled: boolean) => void;
   setReducedMotion: (enabled: boolean) => void;
   setColorBlindPalette: (enabled: boolean) => void;
+  setLanguage: (language: LanguageCode) => void;
+  setDashboardOpen: (open: boolean) => void;
+  setWelcomeModalOpen: (open: boolean) => void;
+  startTour: () => void;
+  setTourStep: (step: number) => void;
+  endTour: () => void;
+  setPreferencesModalOpen: (open: boolean) => void;
   showToast: (message: string) => void;
 }
 
@@ -114,6 +128,12 @@ export const useAppStore = create<AppState>((set) => ({
   highContrast: false,
   reducedMotion: false,
   colorBlindPalette: false,
+  language: 'en',
+  dashboardOpen: false,
+  welcomeModalOpen: false,
+  tourActive: false,
+  tourStep: 0,
+  preferencesModalOpen: false,
   toastMessage: null,
 
   setActiveTool: (activeTool) => set({ activeTool }),
@@ -213,6 +233,13 @@ export const useAppStore = create<AppState>((set) => ({
   setHighContrast: (highContrast) => set({ highContrast }),
   setReducedMotion: (reducedMotion) => set({ reducedMotion }),
   setColorBlindPalette: (colorBlindPalette) => set({ colorBlindPalette }),
+  setLanguage: (language) => set({ language }),
+  setDashboardOpen: (dashboardOpen) => set({ dashboardOpen }),
+  setWelcomeModalOpen: (welcomeModalOpen) => set({ welcomeModalOpen }),
+  startTour: () => set({ tourActive: true, tourStep: 0, welcomeModalOpen: false }),
+  setTourStep: (tourStep) => set({ tourStep }),
+  endTour: () => set({ tourActive: false, tourStep: 0 }),
+  setPreferencesModalOpen: (preferencesModalOpen) => set({ preferencesModalOpen }),
   showToast: (toastMessage) => {
     if (toastTimer) clearTimeout(toastTimer);
     set({ toastMessage });

@@ -43,6 +43,8 @@ export class CanvasEngine {
   private displayCtx: CanvasRenderingContext2D;
   private staticCanvas: HTMLCanvasElement;
   private staticCtx: CanvasRenderingContext2D;
+  private panScratchCanvas: HTMLCanvasElement;
+  private panScratchCtx: CanvasRenderingContext2D;
 
   private width = 800;
   private height = 600;
@@ -54,6 +56,8 @@ export class CanvasEngine {
   private lastCachedViewport: Viewport | null = null;
   private lastCachedTheme: 'light' | 'dark' | null = null;
   private lastCachedPageId: string | null = null;
+  private cachedOrderRef: string[] | null = null;
+  private cachedOrderIndex = new Map<string, number>();
   private dirtyRects: { minX: number; minY: number; maxX: number; maxY: number }[] = [];
   private zoomSettleTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -89,6 +93,11 @@ export class CanvasEngine {
     if (!sctx) throw new Error('Static offscreen Canvas 2D context unavailable');
     this.staticCtx = sctx;
 
+    this.panScratchCanvas = document.createElement('canvas');
+    const pctx = this.panScratchCanvas.getContext('2d');
+    if (!pctx) throw new Error('Scratch offscreen Canvas 2D context unavailable');
+    this.panScratchCtx = pctx;
+
     this.getSnapshot = getSnapshot;
   }
 
@@ -108,6 +117,8 @@ export class CanvasEngine {
 
     this.staticCanvas.width = Math.floor(safeW * dpr);
     this.staticCanvas.height = Math.floor(safeH * dpr);
+    this.panScratchCanvas.width = Math.floor(safeW * dpr);
+    this.panScratchCanvas.height = Math.floor(safeH * dpr);
     this.needsStaticRebuild = true;
     this.requestRender();
   }
@@ -183,10 +194,13 @@ export class CanvasEngine {
   }
 
   private buildOrderIndex(order: string[]): Map<string, number> {
+    if (this.cachedOrderRef === order) return this.cachedOrderIndex;
     const map = new Map<string, number>();
     for (let i = 0; i < order.length; i++) {
       map.set(order[i], i);
     }
+    this.cachedOrderRef = order;
+    this.cachedOrderIndex = map;
     return map;
   }
 
@@ -250,18 +264,22 @@ export class CanvasEngine {
       const dx = vp.x - prev.x;
       const dy = vp.y - prev.y;
       if (Math.abs(dx) < this.width * 0.85 && Math.abs(dy) < this.height * 0.85) {
-        // Shift cached static bitmap in O(1) and render only newly exposed edge strips
-        const tmp = document.createElement('canvas');
-        tmp.width = this.staticCanvas.width;
-        tmp.height = this.staticCanvas.height;
-        const tctx = tmp.getContext('2d');
-        if (tctx) {
-          tctx.drawImage(this.staticCanvas, 0, 0);
-          this.staticCtx.save();
-          this.staticCtx.setTransform(1, 0, 0, 1, 0, 0);
-          this.staticCtx.clearRect(0, 0, this.staticCanvas.width, this.staticCanvas.height);
-          this.staticCtx.drawImage(tmp, dx * this.dpr, dy * this.dpr);
-          this.staticCtx.restore();
+        // Shift cached static bitmap in O(1) using reusable scratch canvas and render only newly exposed edge strips
+        if (
+          this.panScratchCanvas.width !== this.staticCanvas.width ||
+          this.panScratchCanvas.height !== this.staticCanvas.height
+        ) {
+          this.panScratchCanvas.width = this.staticCanvas.width;
+          this.panScratchCanvas.height = this.staticCanvas.height;
+        }
+        this.panScratchCtx.setTransform(1, 0, 0, 1, 0, 0);
+        this.panScratchCtx.clearRect(0, 0, this.panScratchCanvas.width, this.panScratchCanvas.height);
+        this.panScratchCtx.drawImage(this.staticCanvas, 0, 0);
+        this.staticCtx.save();
+        this.staticCtx.setTransform(1, 0, 0, 1, 0, 0);
+        this.staticCtx.clearRect(0, 0, this.staticCanvas.width, this.staticCanvas.height);
+        this.staticCtx.drawImage(this.panScratchCanvas, dx * this.dpr, dy * this.dpr);
+        this.staticCtx.restore();
 
           const orderIndex = this.buildOrderIndex(page.elementOrder);
           if (dx > 0) {
@@ -292,7 +310,6 @@ export class CanvasEngine {
           }
           this.lastCachedViewport = { ...vp };
           return;
-        }
       }
 
       const orderIndex = this.buildOrderIndex(page.elementOrder);

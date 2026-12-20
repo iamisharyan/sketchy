@@ -14,7 +14,7 @@
   --sf-surface-muted: #f1f5f9;
   --sf-border: #e2e8f0;
   --sf-text: #0f172a;
-  --sf-text-muted: #64748b;
+  --sf-text-muted: #475569;
   --sf-accent: #4f46e5;
   --sf-accent-hover: #4338ca;
   --sf-accent-soft: #eef2ff;
@@ -29,7 +29,7 @@
   --sf-surface-muted: #334155;
   --sf-border: #334155;
   --sf-text: #f8fafc;
-  --sf-text-muted: #94a3b8;
+  --sf-text-muted: #cbd5e1;
   --sf-accent: #818cf8;
   --sf-accent-hover: #6366f1;
   --sf-accent-soft: rgba(99, 102, 241, 0.2);
@@ -80,6 +80,21 @@ body,
 
 .sf-btn:active {
   transform: scale(0.96);
+}
+
+@keyframes sf-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sf-animate {
+  animation: sf-pop 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

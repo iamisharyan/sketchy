@@ -25,6 +25,7 @@ import {
 import { createEmptyDocument, createEmptyPage } from '@/core/serialization/sceneSchema';
 import { SpatialIndex } from '@/core/spatial/rtree';
 import { saveBoardToDb, writeCrashRecoverySnapshot } from '@/persistence/indexedDb';
+import { renderPageToCanvas } from '@/core/export/exportPng';
 
 export const DEFAULT_STYLE: StyleDefaults = {
   strokeColor: '#1e293b',
@@ -186,11 +187,35 @@ function propagateConnectedArrows(
 }
 
 let autosaveTimer: ReturnType<typeof setTimeout> | null = null;
+function computeThumbnail(doc: SketchForgeDocument): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const page = getActivePageFromDoc(doc);
+  if (page.elementOrder.length === 0 || page.elementOrder.length > 400) return undefined;
+  try {
+    const srcCanvas = renderPageToCanvas(page, doc.assets, { scale: 1, padding: 24, theme: 'light' });
+    const thumb = document.createElement('canvas');
+    thumb.width = 280;
+    thumb.height = 160;
+    const tctx = thumb.getContext('2d');
+    if (!tctx) return undefined;
+    tctx.fillStyle = '#f8fafc';
+    tctx.fillRect(0, 0, thumb.width, thumb.height);
+    const scale = Math.min(thumb.width / srcCanvas.width, thumb.height / srcCanvas.height);
+    const dw = srcCanvas.width * scale;
+    const dh = srcCanvas.height * scale;
+    tctx.drawImage(srcCanvas, (thumb.width - dw) / 2, (thumb.height - dh) / 2, dw, dh);
+    return thumb.toDataURL('image/png');
+  } catch {
+    return undefined;
+  }
+}
+
 function schedulePersist(doc: SketchForgeDocument): void {
   void writeCrashRecoverySnapshot(doc);
   if (autosaveTimer) clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => {
-    void saveBoardToDb(doc);
+    const thumb = computeThumbnail(doc);
+    void saveBoardToDb(doc, thumb);
   }, 450);
 }
 
@@ -419,17 +444,22 @@ export const useSceneStore = create<SceneState>((set, get) => {
         get().setViewport({ x: 0, y: 0, zoom: 1 }, true);
         return;
       }
-      const pad = 80;
+      const padLeft = viewportWidth >= 900 ? 290 : 56;
+      const padRight = 72;
+      const padTop = viewportWidth >= 1280 ? 96 : 132;
+      const padBottom = 80;
+      const availW = Math.max(200, viewportWidth - padLeft - padRight);
+      const availH = Math.max(200, viewportHeight - padTop - padBottom);
       const zoom = clamp(
         Math.min(
-          (viewportWidth - pad * 2) / Math.max(bounds.width, 1),
-          (viewportHeight - pad * 2) / Math.max(bounds.height, 1),
+          availW / Math.max(bounds.width, 1),
+          availH / Math.max(bounds.height, 1),
         ),
         0.1,
         2.5,
       );
-      const x = viewportWidth / 2 - bounds.cx * zoom;
-      const y = viewportHeight / 2 - bounds.cy * zoom;
+      const x = padLeft + availW / 2 - bounds.cx * zoom;
+      const y = padTop + availH / 2 - bounds.cy * zoom;
       get().setViewport({ x, y, zoom }, true);
     },
 

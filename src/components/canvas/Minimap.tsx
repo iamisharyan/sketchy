@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { getCombinedBounds, getElementBounds } from '@/core/geometry/bounds';
 import { useAppStore } from '@/store/useAppStore';
@@ -27,11 +27,20 @@ export const Minimap: React.FC<MinimapProps> = ({ canvasWidth, canvasHeight }) =
 
   const vp = activePage.viewport;
 
-  const getWorldBox = () => {
-    const visibleEls = activePage.elementOrder
-      .map((id) => activePage.elements[id])
-      .filter((el) => el && !el.isDeleted && el.visible);
-    const elsBounds = getCombinedBounds(visibleEls);
+  // Cache combined bounds ONLY when elements/static counter change, NOT during viewport pan/zoom
+  const elsBounds = useMemo(() => {
+    const order = activePage.elementOrder;
+    const stride = order.length > 2500 ? Math.ceil(order.length / 2500) : 1;
+    const sampled = [];
+    for (let i = 0; i < order.length; i += stride) {
+      const el = activePage.elements[order[i]];
+      if (el && !el.isDeleted && el.visible) sampled.push(el);
+    }
+    return getCombinedBounds(sampled);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePage.elements, activePage.elementOrder, staticDirtyCounter]);
+
+  const worldBox = useMemo(() => {
     const vpLeft = -vp.x / vp.zoom;
     const vpTop = -vp.y / vp.zoom;
     const vpRight = (canvasWidth - vp.x) / vp.zoom;
@@ -47,26 +56,30 @@ export const Minimap: React.FC<MinimapProps> = ({ canvasWidth, canvasHeight }) =
     const offsetX = (MAP_W - w * scale) / 2 - minX * scale;
     const offsetY = (MAP_H - h * scale) / 2 - minY * scale;
     return { scale, offsetX, offsetY, vpLeft, vpTop, vpW: vpRight - vpLeft, vpH: vpBottom - vpTop };
-  };
+  }, [elsBounds, vp.x, vp.y, vp.zoom, canvasWidth, canvasHeight]);
 
   useEffect(() => {
     if (!showMinimap) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = MAP_W * dpr;
-    canvas.height = MAP_H * dpr;
+    const targetW = Math.floor(MAP_W * dpr);
+    const targetH = Math.floor(MAP_H * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, MAP_W, MAP_H);
 
-    const { scale, offsetX, offsetY, vpLeft, vpTop, vpW, vpH } = getWorldBox();
+    const { scale, offsetX, offsetY, vpLeft, vpTop, vpW, vpH } = worldBox;
 
-    // Draw simplified element rectangles (capped efficiently even at 10k elements)
+    // Draw sampled element rectangles (capped cleanly for instant pan/zoom at 10k+ shapes)
     const order = activePage.elementOrder;
-    const stride = order.length > 2500 ? Math.ceil(order.length / 2500) : 1;
+    const stride = order.length > 600 ? Math.ceil(order.length / 600) : 1;
     for (let i = 0; i < order.length; i += stride) {
       const el = activePage.elements[order[i]];
       if (!el || el.isDeleted || !el.visible) continue;
@@ -94,7 +107,7 @@ export const Minimap: React.FC<MinimapProps> = ({ canvasWidth, canvasHeight }) =
     ctx.lineWidth = 1.5;
     ctx.fillRect(vx, vy, vw, vh);
     ctx.strokeRect(vx, vy, vw, vh);
-  });
+  }, [showMinimap, worldBox, activePage.elements, activePage.elementOrder, resolvedTheme, staticDirtyCounter]);
 
   if (!showMinimap) return null;
 
@@ -104,7 +117,7 @@ export const Minimap: React.FC<MinimapProps> = ({ canvasWidth, canvasHeight }) =
     const rect = canvas.getBoundingClientRect();
     const mx = clientX - rect.left;
     const my = clientY - rect.top;
-    const { scale, offsetX, offsetY } = getWorldBox();
+    const { scale, offsetX, offsetY } = worldBox;
     const worldX = (mx - offsetX) / scale;
     const worldY = (my - offsetY) / scale;
     setViewport(

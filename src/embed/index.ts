@@ -1,0 +1,10 @@
+export { SketchForge, type SketchForgeProps } from './SketchForge';
+export { pluginRegistry } from '@/plugins/PluginRegistry';
+export { registerBuiltinPlugins, BUILTIN_PLUGINS } from '@/plugins/builtinPlugins';
+export { BOARD_TEMPLATES, type BoardTemplate } from '@/core/templates/templates';
+export { createEmptyDocument, serializeDocument } from '@/core/serialization/sceneSchema';
+export { migrateDocument } from '@/core/serialization/migrate';
+export { exportToExcalidrawJson, importExcalidrawDocument, isExcalidrawJson } from '@/core/serialization/excalidraw';
+export type * from '@/types/elements';
+export type * from '@/types/scene';
+export type * from '@/types/plugin';

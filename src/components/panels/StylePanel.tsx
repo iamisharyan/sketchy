@@ -155,7 +155,7 @@ export const StylePanel: React.FC = () => {
     <aside
       data-testid="style-panel"
       aria-label="Style Inspector"
-      className="sf-panel pointer-events-auto fixed top-20 bottom-16 left-7 z-20 flex w-60 flex-col gap-3 overflow-y-auto rounded-2xl p-3 text-xs"
+      className="sf-panel pointer-events-auto fixed top-32 bottom-16 left-5 z-20 flex w-56 flex-col gap-3 overflow-y-auto rounded-2xl p-3 text-xs xl:top-20 xl:left-7 xl:w-60"
     >
       {/* Stroke Color */}
       <section>
@@ -354,7 +354,10 @@ export const StylePanel: React.FC = () => {
             <Slider.Track className="relative h-1.5 grow rounded-full bg-[var(--sf-surface-muted)]">
               <Slider.Range className="absolute h-full rounded-full bg-[var(--sf-accent)]" />
             </Slider.Track>
-            <Slider.Thumb className="block h-3.5 w-3.5 rounded-full border border-[var(--sf-accent)] bg-white shadow focus:outline-none" />
+            <Slider.Thumb
+              aria-label="Stroke roughness"
+              className="block h-3.5 w-3.5 rounded-full border border-[var(--sf-accent)] bg-white shadow focus:outline-none"
+            />
           </Slider.Root>
         </div>
 
@@ -375,7 +378,10 @@ export const StylePanel: React.FC = () => {
             <Slider.Track className="relative h-1.5 grow rounded-full bg-[var(--sf-surface-muted)]">
               <Slider.Range className="absolute h-full rounded-full bg-[var(--sf-accent)]" />
             </Slider.Track>
-            <Slider.Thumb className="block h-3.5 w-3.5 rounded-full border border-[var(--sf-accent)] bg-white shadow focus:outline-none" />
+            <Slider.Thumb
+              aria-label="Element opacity"
+              className="block h-3.5 w-3.5 rounded-full border border-[var(--sf-accent)] bg-white shadow focus:outline-none"
+            />
           </Slider.Root>
         </div>
 
@@ -396,7 +402,10 @@ export const StylePanel: React.FC = () => {
             <Slider.Track className="relative h-1.5 grow rounded-full bg-[var(--sf-surface-muted)]">
               <Slider.Range className="absolute h-full rounded-full bg-[var(--sf-accent)]" />
             </Slider.Track>
-            <Slider.Thumb className="block h-3.5 w-3.5 rounded-full border border-[var(--sf-accent)] bg-white shadow focus:outline-none" />
+            <Slider.Thumb
+              aria-label="Corner radius"
+              className="block h-3.5 w-3.5 rounded-full border border-[var(--sf-accent)] bg-white shadow focus:outline-none"
+            />
           </Slider.Root>
         </div>
 

@@ -38,7 +38,7 @@ export const ZoomControls: React.FC = () => {
   };
 
   return (
-    <div className="sf-panel pointer-events-auto fixed right-3 bottom-3 z-20 flex items-center gap-1 rounded-xl px-2 py-1 text-xs">
+    <div className="sf-panel pointer-events-auto fixed right-4 bottom-4 z-20 flex h-9 items-center gap-0.5 rounded-xl px-1.5 py-1 text-xs">
       <button
         type="button"
         onClick={() => setPageGrid({ enabled: !activePage.grid.enabled })}

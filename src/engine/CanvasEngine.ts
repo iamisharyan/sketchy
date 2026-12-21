@@ -356,7 +356,7 @@ export class CanvasEngine {
 
     // 1. Background fill
     const bg =
-      theme === 'dark' && page.backgroundColor === '#ffffff' ? '#0f172a' : page.backgroundColor;
+      theme === 'dark' && page.backgroundColor === '#ffffff' ? '#000000' : page.backgroundColor;
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, this.width, this.height);
 

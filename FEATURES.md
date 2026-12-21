@@ -46,7 +46,7 @@ All planned features across Milestones 1–5 and infrastructure deliverables are
 - [x] Distinctive Sketchy logo/wordmark, Light/Dark/System themes, reduced-motion & smooth micro-animations
 - [x] Welcome Gallery with 10 templates (Brainstorm, Retro, User Flow, ERD, System Arch, Kanban, Wireframe, Mind Map, SWOT, Timeline) & Interactive Onboarding Tour
 - [x] Responsive touch & stylus support (pressure curves, pen palm-rejection, pinch-to-zoom, adaptive wrapping toolbar)
-- [x] Accessibility: ARIA labels & roles, High-Contrast mode, Reduced-Motion toggle, Okabe-Ito Color-Blind-Safe Palette (Lighthouse Accessibility > 90)
+- [x] Accessibility: ARIA labels & roles, Reduced-Motion toggle, Okabe-Ito Color-Blind-Safe Palette (Lighthouse Accessibility > 90)
 - [x] Internationalization: English (`en`), Hindi (`hi`), Spanish (`es`), French (`fr`), German (`de`), Arabic (`ar` with automatic `dir="rtl"`)
 - [x] Boards Dashboard: search, folders CRUD, star, recents, rename, duplicate, delete, live thumbnails, import/export
 - [x] Offline PWA (`vite-plugin-pwa` + IndexedDB autosave & crash recovery, Lighthouse PWA 100)

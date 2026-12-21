@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import * as Slider from '@radix-ui/react-slider';
 import * as Switch from '@radix-ui/react-switch';
 import {
@@ -15,6 +15,7 @@ import {
   ArrowDownToLine,
   ArrowUp,
   ArrowUpToLine,
+  ChevronDown,
   Columns3,
   Copy,
   FlipHorizontal,
@@ -45,7 +46,7 @@ import { BUILTIN_FONTS, GOOGLE_FONT_CATALOG } from '@/engine/renderers/fontUtils
 import { useAppStore } from '@/store/useAppStore';
 import { useSceneStore } from '@/store/useSceneStore';
 
-const STANDARD_STROKES = ['#1e293b', '#dc2626', '#16a34a', '#2563eb', '#d97706', '#9333ea', '#0891b2'];
+const STANDARD_STROKES = ['#1e293b', '#64748b', '#dc2626', '#16a34a', '#2563eb', '#d97706', '#9333ea', '#0891b2'];
 const STANDARD_FILLS = ['transparent', '#ffffff', '#e0e7ff', '#fef08a', '#dcfce7', '#fee2e2', '#f3e8ff', '#cffafe'];
 const COLORBLIND_SWATCHES = ['#000000', '#E69F00', '#56B4E9', '#009E73', '#F0E442', '#0072B2', '#D55E00', '#CC79A7'];
 
@@ -93,6 +94,8 @@ export const StylePanel: React.FC = () => {
   const setImageEditElementId = useAppStore((s) => s.setImageEditElementId);
   const setMathCodeEditElementId = useAppStore((s) => s.setMathCodeEditElementId);
   const showToast = useAppStore((s) => s.showToast);
+
+  const [layoutOpen, setLayoutOpen] = useState(false);
 
   if (!showStylePanel) return null;
 
@@ -146,6 +149,11 @@ export const StylePanel: React.FC = () => {
     activeTool === 'connector' ||
     activeTool === 'line';
 
+  const isTypographyRelevant =
+    activeTool === 'text' ||
+    primary?.type === 'text' ||
+    selectedEls.some((el) => el.type !== 'freehand' && el.type !== 'highlighter' && el.type !== 'image');
+
   const strokeSwatches = colorBlindPalette ? COLORBLIND_SWATCHES : STANDARD_STROKES;
   const fillSwatches = colorBlindPalette
     ? ['transparent', '#ffffff', ...COLORBLIND_SWATCHES.slice(1, 7)]
@@ -155,102 +163,102 @@ export const StylePanel: React.FC = () => {
     <aside
       data-testid="style-panel"
       aria-label="Style Inspector"
-      className="sf-panel pointer-events-auto fixed top-32 bottom-16 left-5 z-20 flex w-56 flex-col gap-3 overflow-y-auto rounded-2xl p-3 text-xs xl:top-20 xl:left-7 xl:w-60"
+      className="sf-panel sf-scrollbar pointer-events-auto fixed top-[76px] left-4 z-20 flex max-h-[calc(100vh-160px)] w-[236px] flex-col gap-3 overflow-y-auto rounded-2xl p-3 text-xs"
     >
-      {/* Stroke Color */}
-      <section>
-        <div className="mb-1.5 flex items-center justify-between font-semibold text-[var(--sf-text-muted)]">
-          <span>Stroke</span>
-          <input
-            type="color"
-            aria-label="Custom stroke color"
-            value={strokeColor === 'transparent' ? '#1e293b' : strokeColor}
-            onChange={(e) => applyStyle({ strokeColor: e.target.value })}
-            className="h-5 w-6 cursor-pointer rounded border border-[var(--sf-border)] bg-transparent p-0"
-          />
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {strokeSwatches.map((color) => (
-            <button
-              key={color}
-              type="button"
-              aria-label={`Stroke ${color}`}
-              onClick={() => applyStyle({ strokeColor: color })}
-              style={{ backgroundColor: color }}
-              className={`h-5 w-5 rounded-full border transition-transform ${
-                strokeColor === color
-                  ? 'scale-110 ring-2 ring-[var(--sf-accent)] ring-offset-1'
-                  : 'border-black/15 hover:scale-105'
-              }`}
+      {/* Appearance: Stroke & Fill */}
+      <section className="space-y-2.5">
+        <div>
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-[var(--sf-text-muted)]">
+            <span>Stroke</span>
+            <input
+              type="color"
+              aria-label="Custom stroke color"
+              value={strokeColor === 'transparent' ? '#1e293b' : strokeColor}
+              onChange={(e) => applyStyle({ strokeColor: e.target.value })}
+              className="h-4 w-5 cursor-pointer rounded border border-[var(--sf-border)] bg-transparent p-0"
             />
-          ))}
+          </div>
+          <div className="grid grid-cols-8 gap-1">
+            {strokeSwatches.map((color) => (
+              <button
+                key={color}
+                type="button"
+                aria-label={`Stroke ${color}`}
+                onClick={() => applyStyle({ strokeColor: color })}
+                style={{ backgroundColor: color }}
+                className={`sf-btn h-5 w-5 rounded-full border ${
+                  strokeColor === color
+                    ? 'scale-110 ring-2 ring-[var(--sf-accent)] ring-offset-1'
+                    : 'border-black/15 hover:scale-105'
+                }`}
+              />
+            ))}
+          </div>
         </div>
-      </section>
 
-      {/* Fill Color & Style */}
-      <section>
-        <div className="mb-1.5 flex items-center justify-between font-semibold text-[var(--sf-text-muted)]">
-          <span>Fill</span>
-          <input
-            type="color"
-            aria-label="Custom fill color"
-            value={fillColor === 'transparent' ? '#e0e7ff' : fillColor}
-            onChange={(e) =>
-              applyStyle({
-                fillColor: e.target.value,
-                fillStyle: fillStyle === 'none' ? 'solid' : fillStyle,
-              })
-            }
-            className="h-5 w-6 cursor-pointer rounded border border-[var(--sf-border)] bg-transparent p-0"
-          />
-        </div>
-        <div className="mb-2 flex flex-wrap gap-1.5">
-          {fillSwatches.map((color) => (
-            <button
-              key={color}
-              type="button"
-              aria-label={`Fill ${color}`}
-              onClick={() =>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-[var(--sf-text-muted)]">
+            <span>Fill</span>
+            <input
+              type="color"
+              aria-label="Custom fill color"
+              value={fillColor === 'transparent' ? '#e0e7ff' : fillColor}
+              onChange={(e) =>
                 applyStyle({
-                  fillColor: color,
-                  fillStyle: color === 'transparent' ? 'none' : fillStyle === 'none' ? 'solid' : fillStyle,
+                  fillColor: e.target.value,
+                  fillStyle: fillStyle === 'none' ? 'solid' : fillStyle,
                 })
               }
-              style={{
-                backgroundColor: color === 'transparent' ? '#ffffff' : color,
-                backgroundImage:
-                  color === 'transparent'
-                    ? 'linear-gradient(45deg, #cbd5e1 25%, transparent 25%, transparent 75%, #cbd5e1 75%), linear-gradient(45deg, #cbd5e1 25%, transparent 25%, transparent 75%, #cbd5e1 75%)'
-                    : undefined,
-                backgroundSize: color === 'transparent' ? '8px 8px' : undefined,
-                backgroundPosition: color === 'transparent' ? '0 0, 4px 4px' : undefined,
-              }}
-              className={`h-5 w-5 rounded-full border transition-transform ${
-                fillColor === color
-                  ? 'scale-110 ring-2 ring-[var(--sf-accent)] ring-offset-1'
-                  : 'border-black/15 hover:scale-105'
-              }`}
+              className="h-4 w-5 cursor-pointer rounded border border-[var(--sf-border)] bg-transparent p-0"
             />
-          ))}
-        </div>
+          </div>
+          <div className="mb-2 grid grid-cols-8 gap-1">
+            {fillSwatches.map((color) => (
+              <button
+                key={color}
+                type="button"
+                aria-label={`Fill ${color}`}
+                onClick={() =>
+                  applyStyle({
+                    fillColor: color,
+                    fillStyle: color === 'transparent' ? 'none' : fillStyle === 'none' ? 'solid' : fillStyle,
+                  })
+                }
+                style={{
+                  backgroundColor: color === 'transparent' ? '#ffffff' : color,
+                  backgroundImage:
+                    color === 'transparent'
+                      ? 'linear-gradient(45deg, #cbd5e1 25%, transparent 25%, transparent 75%, #cbd5e1 75%), linear-gradient(45deg, #cbd5e1 25%, transparent 25%, transparent 75%, #cbd5e1 75%)'
+                      : undefined,
+                  backgroundSize: color === 'transparent' ? '8px 8px' : undefined,
+                  backgroundPosition: color === 'transparent' ? '0 0, 4px 4px' : undefined,
+                }}
+                className={`sf-btn h-5 w-5 rounded-full border ${
+                  fillColor === color
+                    ? 'scale-110 ring-2 ring-[var(--sf-accent)] ring-offset-1'
+                    : 'border-black/15 hover:scale-105'
+                }`}
+              />
+            ))}
+          </div>
 
-        <div className="grid grid-cols-3 gap-1">
-          {FILL_STYLES.map((fs) => (
-            <button
-              key={fs.id}
-              type="button"
-              data-testid={`fill-style-${fs.id}`}
-              onClick={() => applyStyle({ fillStyle: fs.id })}
-              className={`rounded-lg border px-1.5 py-1 text-[11px] font-medium ${
-                fillStyle === fs.id
-                  ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
-                  : 'border-[var(--sf-border)] hover:bg-[var(--sf-surface-muted)]'
-              }`}
-            >
-              {fs.label}
-            </button>
-          ))}
-        </div>
+          <div className="grid grid-cols-3 gap-1">
+            {FILL_STYLES.map((fs) => (
+              <button
+                key={fs.id}
+                type="button"
+                data-testid={`fill-style-${fs.id}`}
+                onClick={() => applyStyle({ fillStyle: fs.id })}
+                className={`sf-btn rounded-lg border px-1.5 py-1 text-[11px] font-medium ${
+                  fillStyle === fs.id
+                    ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                    : 'border-[var(--sf-border)] hover:bg-[var(--sf-surface-muted)]'
+                }`}
+              >
+                {fs.label}
+              </button>
+            ))}
+          </div>
 
         {fillStyle === 'gradient' && (
           <div className="mt-2 flex items-center gap-2 rounded-lg bg-[var(--sf-surface-muted)] p-1.5">
@@ -293,40 +301,41 @@ export const StylePanel: React.FC = () => {
             <span className="text-[10px]">°</span>
           </div>
         )}
+        </div>
       </section>
 
       {/* Stroke Width & Style */}
-      <section>
-        <div className="mb-1 flex items-center justify-between font-semibold text-[var(--sf-text-muted)]">
-          <span>Stroke Width</span>
+      <section className="space-y-2 border-t border-[var(--sf-border)] pt-2.5">
+        <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--sf-text-muted)]">
+          <span>Stroke</span>
           <span className="font-mono">{strokeWidth}px</span>
         </div>
-        <div className="mb-2 grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-4 gap-1 rounded-lg bg-[var(--sf-surface-muted)]/60 p-0.5">
           {[1, 2, 4, 8].map((w) => (
             <button
               key={w}
               type="button"
               onClick={() => applyStyle({ strokeWidth: w })}
-              className={`rounded-lg border py-1 text-[11px] font-medium ${
+              className={`sf-btn rounded-md py-1 text-[11px] font-medium ${
                 strokeWidth === w
-                  ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
-                  : 'border-[var(--sf-border)] hover:bg-[var(--sf-surface-muted)]'
+                  ? 'bg-[var(--sf-surface-solid)] text-[var(--sf-accent)] shadow-xs'
+                  : 'text-[var(--sf-text-muted)] hover:text-[var(--sf-text)]'
               }`}
             >
               {w}px
             </button>
           ))}
         </div>
-        <div className="grid grid-cols-3 gap-1">
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-[var(--sf-surface-muted)]/60 p-0.5">
           {(['solid', 'dashed', 'dotted'] as StrokeStyle[]).map((ss) => (
             <button
               key={ss}
               type="button"
               onClick={() => applyStyle({ strokeStyle: ss })}
-              className={`rounded-lg border py-1 text-[11px] capitalize ${
+              className={`sf-btn rounded-md py-1 text-[11px] capitalize ${
                 strokeStyle === ss
-                  ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
-                  : 'border-[var(--sf-border)] hover:bg-[var(--sf-surface-muted)]'
+                  ? 'bg-[var(--sf-surface-solid)] text-[var(--sf-accent)] shadow-xs'
+                  : 'text-[var(--sf-text-muted)] hover:text-[var(--sf-text)]'
               }`}
             >
               {ss}
@@ -335,8 +344,8 @@ export const StylePanel: React.FC = () => {
         </div>
       </section>
 
-      {/* Roughness, Opacity, Radius */}
-      <section className="space-y-2.5">
+      {/* Effects: Roughness, Opacity, Radius, Shadow */}
+      <section className="space-y-2 border-t border-[var(--sf-border)] pt-2.5">
         <div>
           <div className="mb-1 flex items-center justify-between text-[var(--sf-text-muted)]">
             <span className="font-semibold">Roughness</span>
@@ -454,9 +463,10 @@ export const StylePanel: React.FC = () => {
         </section>
       )}
 
-      {/* Typography & Google Fonts */}
-      <section className="space-y-1.5 border-t border-[var(--sf-border)] pt-2">
-        <div className="font-semibold text-[var(--sf-text-muted)]">Typography</div>
+      {/* Typography (Contextual) */}
+      {isTypographyRelevant && (
+        <section className="space-y-1.5 border-t border-[var(--sf-border)] pt-2.5">
+          <div className="text-[11px] font-semibold text-[var(--sf-text-muted)]">Typography</div>
         <div className="grid grid-cols-4 gap-1">
           {BUILTIN_FONTS.map((f) => (
             <button
@@ -524,7 +534,8 @@ export const StylePanel: React.FC = () => {
             ))}
           </div>
         </div>
-      </section>
+        </section>
+      )}
 
       {/* Connector / Arrowheads */}
       {isLinearSelected && (
@@ -788,33 +799,45 @@ export const StylePanel: React.FC = () => {
         </section>
       )}
 
-      {/* Auto-Layout Tools */}
-      <section className="space-y-1.5 border-t border-[var(--sf-border)] pt-2">
-        <div className="flex items-center gap-1 font-semibold text-[var(--sf-text-muted)]">
-          <Network className="h-3.5 w-3.5" />
-          <span>Auto-Layout</span>
-        </div>
-        <div className="grid grid-cols-3 gap-1">
-          {(
-            [
-              ['tidy-tree', 'Tree'],
-              ['org-chart', 'Org'],
-              ['flowchart', 'Flow'],
-              ['grid', 'Grid'],
-              ['radial', 'Radial'],
-            ] as [LayoutAlgorithm, string][]
-          ).map(([algo, label]) => (
-            <button
-              key={algo}
-              type="button"
-              data-testid={`layout-${algo}-btn`}
-              onClick={() => void runAutoLayout(algo)}
-              className="rounded-lg border border-[var(--sf-border)] py-1 text-[11px] font-medium hover:bg-[var(--sf-surface-muted)]"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      {/* Auto-Layout Tools (Collapsible) */}
+      <section className="border-t border-[var(--sf-border)] pt-2">
+        <button
+          type="button"
+          aria-expanded={layoutOpen}
+          onClick={() => setLayoutOpen((v) => !v)}
+          className="sf-btn flex w-full items-center justify-between rounded-lg py-1 text-[11px] font-semibold text-[var(--sf-text-muted)] hover:text-[var(--sf-text)]"
+        >
+          <span className="flex items-center gap-1.5">
+            <Network className="h-3.5 w-3.5" />
+            <span>Auto-Layout</span>
+          </span>
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform ${layoutOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+        {layoutOpen && (
+          <div className="mt-1.5 grid grid-cols-3 gap-1">
+            {(
+              [
+                ['tidy-tree', 'Tree'],
+                ['org-chart', 'Org'],
+                ['flowchart', 'Flow'],
+                ['grid', 'Grid'],
+                ['radial', 'Radial'],
+              ] as [LayoutAlgorithm, string][]
+            ).map(([algo, label]) => (
+              <button
+                key={algo}
+                type="button"
+                data-testid={`layout-${algo}-btn`}
+                onClick={() => void runAutoLayout(algo)}
+                className="sf-btn rounded-lg border border-[var(--sf-border)] py-1 text-[11px] font-medium hover:bg-[var(--sf-surface-muted)]"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
     </aside>
   );

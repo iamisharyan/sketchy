@@ -36,7 +36,6 @@ interface AppState {
   embedModalOpen: boolean;
   selectedTableCell: { elementId: string; row: number; col: number; endRow?: number; endCol?: number } | null;
   editingTableCell: { elementId: string; row: number; col: number } | null;
-  highContrast: boolean;
   reducedMotion: boolean;
   colorBlindPalette: boolean;
   language: LanguageCode;
@@ -79,7 +78,6 @@ interface AppState {
   setEmbedModalOpen: (open: boolean) => void;
   setSelectedTableCell: (cell: { elementId: string; row: number; col: number; endRow?: number; endCol?: number } | null) => void;
   setEditingTableCell: (cell: { elementId: string; row: number; col: number } | null) => void;
-  setHighContrast: (enabled: boolean) => void;
   setReducedMotion: (enabled: boolean) => void;
   setColorBlindPalette: (enabled: boolean) => void;
   setLanguage: (language: LanguageCode) => void;
@@ -127,7 +125,6 @@ export const useAppStore = create<AppState>((set) => ({
   embedModalOpen: false,
   selectedTableCell: null,
   editingTableCell: null,
-  highContrast: false,
   reducedMotion: false,
   colorBlindPalette: false,
   language: 'en',
@@ -233,7 +230,6 @@ export const useAppStore = create<AppState>((set) => ({
   setEmbedModalOpen: (embedModalOpen) => set({ embedModalOpen }),
   setSelectedTableCell: (selectedTableCell) => set({ selectedTableCell }),
   setEditingTableCell: (editingTableCell) => set({ editingTableCell }),
-  setHighContrast: (highContrast) => set({ highContrast }),
   setReducedMotion: (reducedMotion) => set({ reducedMotion }),
   setColorBlindPalette: (colorBlindPalette) => set({ colorBlindPalette }),
   setLanguage: (language) => set({ language }),

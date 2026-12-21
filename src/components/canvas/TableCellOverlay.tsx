@@ -245,7 +245,7 @@ export const TableCellOverlay: React.FC = () => {
             width: Math.max(48, (tableEl.colWidths[editingTableCell.col] ?? 120) * vp.zoom),
             height: Math.max(26, (tableEl.rowHeights[editingTableCell.row] ?? 36) * vp.zoom),
           }}
-          className="fixed z-40 border-2 border-[var(--sf-accent)] bg-white px-2 text-xs text-slate-900 outline-none dark:bg-slate-900 dark:text-white"
+          className="fixed z-40 border-2 border-[var(--sf-accent)] bg-white px-2 text-xs text-slate-900 outline-none dark:bg-black dark:text-white"
         />
       )}
     </>

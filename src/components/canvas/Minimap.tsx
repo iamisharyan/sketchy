@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2 } from 'lucide-react';
+import { Maximize2, X } from 'lucide-react';
 import { getCombinedBounds, getElementBounds } from '@/core/geometry/bounds';
 import { useAppStore } from '@/store/useAppStore';
 import { useSceneStore } from '@/store/useSceneStore';
@@ -9,11 +9,12 @@ interface MinimapProps {
   canvasHeight: number;
 }
 
-const MAP_W = 168;
-const MAP_H = 112;
+const MAP_W = 160;
+const MAP_H = 100;
 
 export const Minimap: React.FC<MinimapProps> = ({ canvasWidth, canvasHeight }) => {
   const showMinimap = useAppStore((s) => s.showMinimap);
+  const toggleMinimap = useAppStore((s) => s.toggleMinimap);
   const resolvedTheme = useAppStore((s) => s.resolvedTheme);
   const activePage = useSceneStore((s) =>
     s.document.pages.find((p) => p.id === s.document.activePageId) ?? s.document.pages[0],
@@ -133,22 +134,33 @@ export const Minimap: React.FC<MinimapProps> = ({ canvasWidth, canvasHeight }) =
   return (
     <div
       data-testid="minimap"
-      className="sf-panel pointer-events-auto absolute right-3 bottom-14 z-20 overflow-hidden rounded-xl p-1.5"
+      className="sf-panel pointer-events-auto absolute right-4 bottom-[68px] z-20 overflow-hidden rounded-xl p-1.5"
       aria-label="Canvas minimap"
     >
       <div className="mb-1 flex items-center justify-between px-1">
         <span className="text-[10px] font-semibold tracking-wider text-[var(--sf-text-muted)] uppercase">
           Map ({activePage.elementOrder.length})
         </span>
-        <button
-          type="button"
-          onClick={() => zoomToFit(canvasWidth, canvasHeight)}
-          title="Zoom to fit (Shift+1)"
-          aria-label="Zoom to fit"
-          className="sf-btn rounded p-0.5 text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)] hover:text-[var(--sf-text)]"
-        >
-          <Maximize2 className="h-3 w-3" />
-        </button>
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => zoomToFit(canvasWidth, canvasHeight)}
+            title="Zoom to fit (Shift+1)"
+            aria-label="Zoom to fit"
+            className="sf-btn rounded p-0.5 text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)] hover:text-[var(--sf-text)]"
+          >
+            <Maximize2 className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={toggleMinimap}
+            title="Hide minimap"
+            aria-label="Hide minimap"
+            className="sf-btn rounded p-0.5 text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)] hover:text-[var(--sf-text)]"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
       </div>
       <canvas
         ref={canvasRef}

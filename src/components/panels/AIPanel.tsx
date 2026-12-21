@@ -330,7 +330,7 @@ export const AIPanel: React.FC = () => {
               type="button"
               data-testid="ai-reject-btn"
               onClick={rejectProposal}
-              className="sf-btn flex items-center justify-center gap-1 rounded-lg border border-red-300 bg-white py-1.5 font-semibold text-red-600 hover:bg-red-50 dark:bg-slate-900"
+              className="sf-btn flex items-center justify-center gap-1 rounded-lg border border-red-300 bg-white py-1.5 font-semibold text-red-600 hover:bg-red-50 dark:bg-black"
             >
               <X className="h-3.5 w-3.5" /> Reject
             </button>

@@ -30,7 +30,18 @@ test.describe('Milestone 1: Core Canvas', () => {
     const cx = box!.x + box!.width / 2;
     const cy = box!.y + box!.height / 2;
 
-    // Draw several Milestone 1 tools
+    // Draw several Milestone 1 tools via Dock flyouts
+    const selectDockTool = async (toolId: string) => {
+      if (['rectangle', 'rounded-rectangle', 'ellipse', 'diamond', 'triangle', 'polygon', 'star'].includes(toolId)) {
+        await page.getByTestId('shapes-flyout-trigger').click();
+      } else if (['arrow', 'line', 'polyline', 'connector'].includes(toolId)) {
+        await page.getByTestId('connectors-flyout-trigger').click();
+      } else if (['pen', 'highlighter', 'laser'].includes(toolId)) {
+        await page.getByTestId('draw-flyout-trigger').click();
+      }
+      await page.getByTestId(`tool-${toolId}`).click();
+    };
+
     const drawShapeTool = async (
       toolId: string,
       dx1: number,
@@ -38,7 +49,7 @@ test.describe('Milestone 1: Core Canvas', () => {
       dx2: number,
       dy2: number,
     ) => {
-      await page.getByTestId(`tool-${toolId}`).click();
+      await selectDockTool(toolId);
       await page.mouse.move(cx + dx1, cy + dy1);
       await page.mouse.down();
       await page.mouse.move(cx + dx2, cy + dy2, { steps: 6 });
@@ -77,6 +88,7 @@ test.describe('Milestone 1: Core Canvas', () => {
     expect(countWithText).toBe(10);
 
     // Undo / Redo & History panel
+    await page.getByTestId('more-menu-trigger').click();
     await page.getByTestId('toggle-history-panel').click();
     await expect(page.getByTestId('history-panel')).toBeVisible();
     await page.getByTestId('undo-btn').click();
@@ -91,6 +103,7 @@ test.describe('Milestone 1: Core Canvas', () => {
       return s.getActivePage().elementOrder.length;
     });
     expect(countAfterRedo).toBe(10);
+    await page.getByTestId('more-menu-trigger').click();
     await page.getByTestId('toggle-history-panel').click();
 
     // Command Palette (Ctrl+K)
@@ -99,6 +112,7 @@ test.describe('Milestone 1: Core Canvas', () => {
     await page.keyboard.type('Layers');
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('layers-panel')).toBeVisible();
+    await page.getByTestId('more-menu-trigger').click();
     await page.getByTestId('toggle-layers-panel').click();
 
     // Multi-page tabs

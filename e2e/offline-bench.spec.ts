@@ -40,6 +40,7 @@ test.describe('Milestone 5: Offline Recovery, Templates, Dashboard, i18n RTL & 1
     await expect(page.getByTestId('whiteboard-canvas')).toBeVisible();
 
     // 1. Open Templates Gallery -> Launch Mind Map / System Architecture template
+    await page.getByTestId('more-menu-trigger').click();
     await page.getByTestId('open-templates-btn').click();
     await expect(page.getByTestId('welcome-templates-modal')).toBeVisible();
     await page.getByTestId('template-card-system-arch').click();
@@ -58,6 +59,7 @@ test.describe('Milestone 5: Offline Recovery, Templates, Dashboard, i18n RTL & 1
     // Draw an offline rectangle cleanly with zero errors
     const canvas = page.getByTestId('whiteboard-canvas');
     const box = (await canvas.boundingBox())!;
+    await page.getByTestId('shapes-flyout-trigger').click();
     await page.getByTestId('tool-rectangle').click();
     await page.mouse.move(box.x + 420, box.y + 420);
     await page.mouse.down();
@@ -90,6 +92,7 @@ test.describe('Milestone 5: Offline Recovery, Templates, Dashboard, i18n RTL & 1
     await context.setOffline(false);
 
     // 3. Boards Dashboard + Templates screenshot
+    await page.getByTestId('more-menu-trigger').click();
     await page.getByTestId('open-dashboard-btn').click();
     await expect(page.getByTestId('boards-dashboard-modal')).toBeVisible();
     await page.getByTestId('dashboard-search').fill('System');
@@ -98,12 +101,14 @@ test.describe('Milestone 5: Offline Recovery, Templates, Dashboard, i18n RTL & 1
     await page.keyboard.press('Escape');
 
     // 4. Built-in plugin tool -> Export plugin -> RTL Arabic Dark Mode + Onboarding Tour
+    await page.getByTestId('more-menu-trigger').click();
     await page.getByTestId('open-preferences-btn').click();
     await expect(page.getByTestId('preferences-modal')).toBeVisible();
     await page.getByTestId('tab-plugins').click();
     await expect(page.getByTestId('plugin-item-sketchforge.sticky-grid')).toBeVisible();
     await page.getByTestId('run-plugin-tool-plugin:sticky-matrix').click();
 
+    await page.getByTestId('more-menu-trigger').click();
     await page.getByTestId('open-preferences-btn').click();
     await page.getByTestId('pref-theme-dark').click();
     await page.getByTestId('language-select').selectOption('ar');
@@ -130,6 +135,7 @@ test.describe('Milestone 5: Offline Recovery, Templates, Dashboard, i18n RTL & 1
     await expect(page.getByTestId('onboarding-tour')).toBeHidden();
 
     // Restore LTR English Light
+    await page.getByTestId('more-menu-trigger').click();
     await page.getByTestId('open-preferences-btn').click();
     await page.getByTestId('pref-theme-light').click();
     await page.getByTestId('language-select').selectOption('en');

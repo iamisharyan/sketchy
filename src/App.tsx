@@ -43,7 +43,6 @@ import { useSceneStore } from '@/store/useSceneStore';
 export const App: React.FC = () => {
   const theme = useAppStore((s) => s.theme);
   const setResolvedTheme = useAppStore((s) => s.setResolvedTheme);
-  const highContrast = useAppStore((s) => s.highContrast);
   const reducedMotion = useAppStore((s) => s.reducedMotion);
   const language = useAppStore((s) => s.language);
   const toastMessage = useAppStore((s) => s.toastMessage);
@@ -59,7 +58,6 @@ export const App: React.FC = () => {
       const resolved = theme === 'system' ? (mq.matches ? 'dark' : 'light') : theme;
       setResolvedTheme(resolved);
       document.documentElement.classList.toggle('dark', resolved === 'dark');
-      document.documentElement.classList.toggle('high-contrast', highContrast);
       document.documentElement.classList.toggle('reduced-motion', reducedMotion);
       document.documentElement.lang = language;
       document.documentElement.dir = getLanguageDir(language);
@@ -67,7 +65,7 @@ export const App: React.FC = () => {
     apply();
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [theme, highContrast, reducedMotion, language, setResolvedTheme]);
+  }, [theme, reducedMotion, language, setResolvedTheme]);
 
   // Register built-in plugins and load UI preferences on mount
   useEffect(() => {
@@ -76,7 +74,6 @@ export const App: React.FC = () => {
       const prefs = await loadPreference<{
         theme?: ThemeMode;
         language?: LanguageCode;
-        highContrast?: boolean;
         reducedMotion?: boolean;
         colorBlindPalette?: boolean;
       }>('ui-prefs');
@@ -84,7 +81,6 @@ export const App: React.FC = () => {
       const store = useAppStore.getState();
       if (prefs.theme) store.setTheme(prefs.theme);
       if (prefs.language) store.setLanguage(prefs.language);
-      if (typeof prefs.highContrast === 'boolean') store.setHighContrast(prefs.highContrast);
       if (typeof prefs.reducedMotion === 'boolean') store.setReducedMotion(prefs.reducedMotion);
       if (typeof prefs.colorBlindPalette === 'boolean') {
         store.setColorBlindPalette(prefs.colorBlindPalette);
@@ -223,7 +219,7 @@ export const App: React.FC = () => {
           role="status"
           aria-live="polite"
           data-testid="toast-banner"
-          className="sf-panel pointer-events-none fixed bottom-16 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-medium shadow-lg"
+          className="sf-panel pointer-events-none fixed top-20 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-medium shadow-lg"
         >
           {toastMessage}
         </div>

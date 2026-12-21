@@ -60,8 +60,8 @@ test.describe('Milestone 3: BYOK AI Features', () => {
     await page.goto('/');
     await expect(page.getByTestId('whiteboard-canvas')).toBeVisible();
 
-    // Open AI Panel & BYOK Settings
-    await page.getByTestId('toggle-ai-panel').click();
+    // Open AI Panel & BYOK Settings from Dock
+    await page.getByTestId('dock-ai-btn').click();
     await expect(page.getByTestId('ai-panel')).toBeVisible();
     await page.getByTestId('open-ai-settings-btn').click();
     await expect(page.getByTestId('ai-settings-modal')).toBeVisible();
@@ -100,6 +100,7 @@ test.describe('Milestone 3: BYOK AI Features', () => {
     const box = await canvas.boundingBox();
     const cx = box!.x + 360;
     const cy = box!.y + 420;
+    await page.getByTestId('draw-flyout-trigger').click();
     await page.getByTestId('tool-pen').click();
     await page.mouse.move(cx, cy);
     await page.mouse.down();

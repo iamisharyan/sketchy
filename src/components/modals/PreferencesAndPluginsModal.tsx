@@ -31,8 +31,6 @@ export const PreferencesAndPluginsModal: React.FC = () => {
   const setTheme = useAppStore((s) => s.setTheme);
   const language = useAppStore((s) => s.language);
   const setLanguage = useAppStore((s) => s.setLanguage);
-  const highContrast = useAppStore((s) => s.highContrast);
-  const setHighContrast = useAppStore((s) => s.setHighContrast);
   const reducedMotion = useAppStore((s) => s.reducedMotion);
   const setReducedMotion = useAppStore((s) => s.setReducedMotion);
   const colorBlindPalette = useAppStore((s) => s.colorBlindPalette);
@@ -59,7 +57,6 @@ export const PreferencesAndPluginsModal: React.FC = () => {
     void savePreference('ui-prefs', {
       theme,
       language,
-      highContrast,
       reducedMotion,
       colorBlindPalette,
       ...patch,
@@ -255,16 +252,6 @@ export const PreferencesAndPluginsModal: React.FC = () => {
 
             <Tabs.Content value="a11y" className="space-y-3">
               {[
-                {
-                  id: 'switch-high-contrast',
-                  label: t.highContrast,
-                  desc: 'Maximizes border and text contrast across panels and toolbars.',
-                  checked: highContrast,
-                  onChange: (val: boolean) => {
-                    setHighContrast(val);
-                    persistPrefs({ highContrast: val });
-                  },
-                },
                 {
                   id: 'switch-reduced-motion',
                   label: t.reducedMotion,

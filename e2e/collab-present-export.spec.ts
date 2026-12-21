@@ -49,6 +49,7 @@ test.describe('Milestone 4: Collab, Presentation & Export', () => {
       await page1.mouse.move(cx + 260, cy + 40, { steps: 4 });
       await page1.mouse.up();
 
+      await page1.getByTestId('shapes-flyout-trigger').click();
       await page1.getByTestId('tool-rectangle').click();
       await page1.mouse.move(cx - 220, cy - 80);
       await page1.mouse.down();
@@ -56,9 +57,11 @@ test.describe('Milestone 4: Collab, Presentation & Export', () => {
       await page1.mouse.up();
 
       // 2. Named Version Snapshot & Comments
+      await page1.getByTestId('more-menu-trigger').click();
       await page1.getByTestId('toggle-snapshots-panel').click();
       await page1.getByTestId('snapshot-name-input').fill('v1-frames');
       await page1.getByTestId('save-snapshot-btn').click();
+      await page1.getByTestId('more-menu-trigger').click();
       await page1.getByTestId('toggle-snapshots-panel').click();
 
       await page1.getByTestId('toggle-comments-panel').click();
@@ -163,6 +166,7 @@ test.describe('Milestone 4: Collab, Presentation & Export', () => {
 
       // Draw a new circle on page2 -> verifies real-time sync back to page1!
       const b2 = await page2.getByTestId('whiteboard-canvas').boundingBox();
+      await page2.getByTestId('shapes-flyout-trigger').click();
       await page2.getByTestId('tool-ellipse').click();
       await page2.mouse.move(b2!.x + 420, b2!.y + 320);
       await page2.mouse.down();

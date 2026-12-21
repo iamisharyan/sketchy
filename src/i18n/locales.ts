@@ -23,7 +23,6 @@ export interface TranslationDict {
   delete: string;
   openBoard: string;
   accessibility: string;
-  highContrast: string;
   reducedMotion: string;
   colorBlindPalette: string;
   theme: string;
@@ -61,7 +60,6 @@ export const en: TranslationDict = {
   delete: 'Delete',
   openBoard: 'Open Board',
   accessibility: 'Accessibility & Preferences',
-  highContrast: 'High Contrast Mode',
   reducedMotion: 'Reduced Motion',
   colorBlindPalette: 'Color-Blind Safe Palette',
   theme: 'Theme',
@@ -99,7 +97,6 @@ export const hi: TranslationDict = {
   delete: 'हटाएं',
   openBoard: 'बोर्ड खोलें',
   accessibility: 'सुलभता और प्राथमिकताएं',
-  highContrast: 'उच्च कंट्रास्ट मोड',
   reducedMotion: 'कम मोशन',
   colorBlindPalette: 'कलर-ब्लाइंड सुरक्षित पैलेट',
   theme: 'थीम',
@@ -137,7 +134,6 @@ export const es: TranslationDict = {
   delete: 'Eliminar',
   openBoard: 'Abrir Tablero',
   accessibility: 'Accesibilidad y Preferencias',
-  highContrast: 'Modo Alto Contraste',
   reducedMotion: 'Movimiento Reducido',
   colorBlindPalette: 'Paleta para Daltonismo',
   theme: 'Tema',
@@ -175,7 +171,6 @@ export const fr: TranslationDict = {
   delete: 'Supprimer',
   openBoard: 'Ouvrir',
   accessibility: 'Accessibilité et Préférences',
-  highContrast: 'Contraste Élevé',
   reducedMotion: 'Mouvement Réduit',
   colorBlindPalette: 'Palette Daltonien',
   theme: 'Thème',
@@ -213,7 +208,6 @@ export const de: TranslationDict = {
   delete: 'Löschen',
   openBoard: 'Board öffnen',
   accessibility: 'Barrierefreiheit & Einstellungen',
-  highContrast: 'Hoher Kontrast',
   reducedMotion: 'Reduzierte Bewegung',
   colorBlindPalette: 'Farbenblinden-Palette',
   theme: 'Design',
@@ -251,7 +245,6 @@ export const ar: TranslationDict = {
   delete: 'حذف',
   openBoard: 'فتح اللوحة',
   accessibility: 'إمكانية الوصول والتفضيلات',
-  highContrast: 'وضع التباين العالي',
   reducedMotion: 'تقليل الحركة',
   colorBlindPalette: 'ألوان متوافقة لعمى الألوان',
   theme: 'المظهر',

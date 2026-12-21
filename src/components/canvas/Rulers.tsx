@@ -8,7 +8,7 @@ interface RulersProps {
   cursorScreen: { x: number; y: number } | null;
 }
 
-const RULER_SIZE = 20;
+const RULER_SIZE = 14;
 
 function chooseTickStep(zoom: number): number {
   const targetPx = 70;
@@ -34,9 +34,9 @@ export const Rulers: React.FC<RulersProps> = ({ width, height, cursorScreen }) =
   useEffect(() => {
     if (!showRulers) return;
     const dpr = window.devicePixelRatio || 1;
-    const bg = resolvedTheme === 'dark' ? '#1e293b' : '#f1f5f9';
-    const border = resolvedTheme === 'dark' ? '#334155' : '#cbd5e1';
-    const textCol = resolvedTheme === 'dark' ? '#94a3b8' : '#475569';
+    const bg = resolvedTheme === 'dark' ? 'rgba(9, 9, 11, 0.94)' : 'rgba(248, 250, 252, 0.88)';
+    const border = resolvedTheme === 'dark' ? '#27272a' : '#e2e8f0';
+    const textCol = resolvedTheme === 'dark' ? '#94a3b8' : '#64748b';
     const accent = '#4f46e5';
     const step = chooseTickStep(vp.zoom);
     const subStep = step / 5;
@@ -61,17 +61,17 @@ export const Rulers: React.FC<RulersProps> = ({ width, height, cursorScreen }) =
         const worldEnd = ((width - vp.x) / vp.zoom) + subStep;
 
         ctx.fillStyle = textCol;
-        ctx.font = '10px Inter, sans-serif';
+        ctx.font = '9px Inter, sans-serif';
         ctx.textBaseline = 'top';
         ctx.beginPath();
         for (let wx = worldStart; wx <= worldEnd; wx += subStep) {
           const sx = wx * vp.zoom + vp.x;
           if (sx < RULER_SIZE) continue;
           const isMajor = Math.abs(Math.round(wx / step) * step - wx) < 0.001;
-          ctx.moveTo(sx, isMajor ? 4 : 13);
+          ctx.moveTo(sx, isMajor ? 2 : 9);
           ctx.lineTo(sx, RULER_SIZE);
           if (isMajor) {
-            ctx.fillText(String(Math.round(wx)), sx + 3, 2);
+            ctx.fillText(String(Math.round(wx)), sx + 2, 1);
           }
         }
         ctx.strokeStyle = textCol;
@@ -108,17 +108,17 @@ export const Rulers: React.FC<RulersProps> = ({ width, height, cursorScreen }) =
         const worldEnd = ((height - vp.y) / vp.zoom) + subStep;
 
         ctx.fillStyle = textCol;
-        ctx.font = '10px Inter, sans-serif';
+        ctx.font = '9px Inter, sans-serif';
         ctx.beginPath();
         for (let wy = worldStart; wy <= worldEnd; wy += subStep) {
           const sy = wy * vp.zoom + vp.y;
           if (sy < RULER_SIZE) continue;
           const isMajor = Math.abs(Math.round(wy / step) * step - wy) < 0.001;
-          ctx.moveTo(isMajor ? 4 : 13, sy);
+          ctx.moveTo(isMajor ? 2 : 9, sy);
           ctx.lineTo(RULER_SIZE, sy);
           if (isMajor) {
             ctx.save();
-            ctx.translate(11, sy + 3);
+            ctx.translate(9, sy + 3);
             ctx.rotate(-Math.PI / 2);
             ctx.textAlign = 'right';
             ctx.fillText(String(Math.round(wy)), 0, 0);
@@ -155,9 +155,11 @@ export const Rulers: React.FC<RulersProps> = ({ width, height, cursorScreen }) =
         className="absolute top-0 left-0 block"
       />
       <div
-        className="absolute top-0 left-0 border-r border-b border-[var(--sf-border)] bg-[var(--sf-surface-muted)]"
+        className="absolute top-0 left-0 flex items-center justify-center border-r border-b border-[var(--sf-border)] bg-[var(--sf-surface-solid)] font-mono text-[8px] font-semibold text-[var(--sf-text-muted)]"
         style={{ width: RULER_SIZE, height: RULER_SIZE }}
-      />
+      >
+        0
+      </div>
     </div>
   );
 };

@@ -49,12 +49,14 @@ test.describe('Milestone 2: Diagramming Power', () => {
     const cy = box!.y + box!.height / 2;
 
     // 1. Connector attach & move
+    await page.getByTestId('shapes-flyout-trigger').click();
     await page.getByTestId('tool-rectangle').click();
     await page.mouse.move(cx - 220, cy - 80);
     await page.mouse.down();
     await page.mouse.move(cx - 100, cy, { steps: 5 });
     await page.mouse.up();
 
+    await page.getByTestId('shapes-flyout-trigger').click();
     await page.getByTestId('tool-rectangle').click();
     await page.mouse.move(cx + 60, cy - 80);
     await page.mouse.down();
@@ -62,6 +64,7 @@ test.describe('Milestone 2: Diagramming Power', () => {
     await page.mouse.up();
 
     // Draw connector from right edge of first rect (cx - 100, cy - 40) to left edge of second rect (cx + 60, cy - 40)
+    await page.getByTestId('connectors-flyout-trigger').click();
     await page.getByTestId('tool-connector').click();
     await page.mouse.move(cx - 100, cy - 40);
     await page.mouse.down();
@@ -117,18 +120,22 @@ test.describe('Milestone 2: Diagramming Power', () => {
     expect(tableState).toEqual({ rows: 4, c0: 'PostgreSQL', c1: 'Primary DB' });
 
     // 3. Diagram as Code (Mermaid)
+    await page.getByTestId('more-menu-trigger').click();
     await page.getByTestId('toggle-code-panel').click();
     await expect(page.getByTestId('code-diagram-panel')).toBeVisible();
     await page.getByTestId('apply-code-diagram-btn').click();
+    await page.getByTestId('more-menu-trigger').click();
     await page.getByTestId('toggle-code-panel').click();
 
     // 4. Shape & Icon Library (search across 9,352 icons & insert)
+    await page.getByTestId('more-menu-trigger').click();
     await page.getByTestId('toggle-library-panel').click();
     await expect(page.getByTestId('library-panel')).toBeVisible();
     await page.getByTestId('library-tab-icons').click();
     await page.getByTestId('library-search-input').fill('rocket');
     await expect(page.getByTestId('lib-icon-rocket').first()).toBeVisible({ timeout: 10000 });
     await page.getByTestId('lib-icon-rocket').first().click();
+    await page.getByTestId('more-menu-trigger').click();
     await page.getByTestId('toggle-library-panel').click();
 
     // 5. Mind Map Mode (insert root, Tab for child, Enter for sibling)

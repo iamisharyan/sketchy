@@ -545,6 +545,10 @@ export function renderElement(
 
     case 'text': {
       if (options.editingElementId !== el.id) {
+        const rawColor = el.strokeColor;
+        const isDarkInk =
+          rawColor === '#000000' || rawColor === '#0f172a' || rawColor === '#1e293b';
+        const effectiveColor = options.theme === 'dark' && isDarkInk ? '#f8fafc' : rawColor;
         renderTextBox(ctx, {
           x,
           y,
@@ -554,7 +558,7 @@ export function renderElement(
           fontFamily: el.fontFamily,
           fontSize: el.fontSize,
           fontWeight: el.fontWeight,
-          color: el.strokeColor,
+          color: effectiveColor,
           textAlign: el.textAlign,
           verticalAlign: el.verticalAlign,
           lineHeight: el.lineHeight,
@@ -701,6 +705,16 @@ export function renderElement(
 
   // Bound text inside containers (if not actively being edited)
   if (el.boundText && el.boundText.text && options.editingElementId !== el.id) {
+    const rawBoundColor = el.boundText.textColor ?? el.strokeColor;
+    const isTransparentContainer =
+      el.type !== 'sticky-note' &&
+      (el.fillStyle === 'none' || el.fillColor === 'transparent');
+    const isDarkInk =
+      rawBoundColor === '#000000' || rawBoundColor === '#0f172a' || rawBoundColor === '#1e293b';
+    const effectiveBoundColor =
+      options.theme === 'dark' && isTransparentContainer && isDarkInk
+        ? '#f8fafc'
+        : rawBoundColor;
     renderTextBox(ctx, {
       x,
       y,
@@ -710,7 +724,7 @@ export function renderElement(
       fontFamily: el.boundText.fontFamily,
       fontSize: el.boundText.fontSize,
       fontWeight: el.boundText.fontWeight,
-      color: el.boundText.textColor ?? el.strokeColor,
+      color: effectiveBoundColor,
       textAlign: el.boundText.textAlign,
       verticalAlign: el.boundText.verticalAlign,
       lineHeight: el.boundText.lineHeight,

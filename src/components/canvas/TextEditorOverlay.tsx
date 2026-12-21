@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { resolveFontStack } from '@/engine/renderers/fontUtils';
+import { useAppStore } from '@/store/useAppStore';
 import { useSceneStore } from '@/store/useSceneStore';
 
 export const TextEditorOverlay: React.FC = () => {
+  const resolvedTheme = useAppStore((s) => s.resolvedTheme);
   const editingElementId = useSceneStore((s) => s.editingElementId);
   const setEditingElementId = useSceneStore((s) => s.setEditingElementId);
   const updateElements = useSceneStore((s) => s.updateElements);
@@ -142,15 +144,20 @@ export const TextEditorOverlay: React.FC = () => {
         height: screenH,
         fontSize: Math.max(11, fontSize),
         fontFamily,
-        color:
-          el.strokeColor === 'transparent'
-            ? '#0f172a'
-            : el.type === 'frame'
-              ? '#0f172a'
-              : el.strokeColor,
+        color: (() => {
+          const base =
+            el.strokeColor === 'transparent' || el.type === 'frame' ? '#0f172a' : el.strokeColor;
+          if (
+            resolvedTheme === 'dark' &&
+            ['#000000', '#0f172a', '#1e293b'].includes(base.toLowerCase())
+          ) {
+            return '#f8fafc';
+          }
+          return base;
+        })(),
         textAlign: el.type === 'text' ? el.textAlign : 'center',
       }}
-      className="fixed z-40 resize-none rounded-md border-2 border-[var(--sf-accent)] bg-white/85 px-2 py-1 leading-snug outline-none backdrop-blur-sm dark:bg-slate-900/85"
+      className="fixed z-40 resize-none rounded-md border-2 border-[var(--sf-accent)] bg-white/95 px-2 py-1 leading-snug outline-none backdrop-blur-sm dark:bg-black/95"
     />
   );
 };

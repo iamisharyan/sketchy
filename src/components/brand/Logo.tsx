@@ -2,10 +2,11 @@ import React, { useId } from 'react';
 
 interface LogoProps {
   compact?: boolean;
+  size?: number;
   className?: string;
 }
 
-export const Logo: React.FC<LogoProps> = ({ compact = false, className = '' }) => {
+export const Logo: React.FC<LogoProps> = ({ compact = false, size = 28, className = '' }) => {
   const uid = useId().replace(/:/g, '');
   const gradTopS = `sf-s-top-${uid}`;
   const gradTopFold = `sf-s-top-fold-${uid}`;
@@ -21,8 +22,8 @@ export const Logo: React.FC<LogoProps> = ({ compact = false, className = '' }) =
   return (
     <div className={`inline-flex items-center gap-2 select-none ${className}`}>
       <svg
-        width="28"
-        height="28"
+        width={size}
+        height={size}
         viewBox="0 0 64 64"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"

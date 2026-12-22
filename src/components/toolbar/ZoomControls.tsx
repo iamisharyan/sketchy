@@ -38,7 +38,7 @@ export const ZoomControls: React.FC = () => {
   };
 
   return (
-    <div className="sf-panel pointer-events-auto fixed right-4 bottom-4 z-20 flex h-9 items-center gap-0.5 rounded-xl px-1.5 py-1 text-xs">
+    <div className="sf-panel pointer-events-auto fixed right-2.5 bottom-[62px] z-20 flex h-8 items-center gap-0.5 rounded-xl px-1.5 py-1 text-xs md:right-4 md:bottom-4 md:h-9">
       <button
         type="button"
         onClick={() => setPageGrid({ enabled: !activePage.grid.enabled })}
@@ -62,7 +62,7 @@ export const ZoomControls: React.FC = () => {
         aria-label="Snap to grid"
         title="Snap to Grid"
         data-testid="toggle-snap-btn"
-        className={`sf-btn rounded-lg p-1.5 ${
+        className={`sf-btn hidden rounded-lg p-1.5 sm:inline-flex ${
           activePage.grid.snap
             ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
             : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'
@@ -78,7 +78,7 @@ export const ZoomControls: React.FC = () => {
         aria-label="Toggle rulers"
         title="Toggle Rulers"
         data-testid="toggle-rulers-btn"
-        className={`sf-btn rounded-lg p-1.5 ${
+        className={`sf-btn hidden rounded-lg p-1.5 sm:inline-flex ${
           showRulers
             ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
             : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)]'

@@ -62,6 +62,9 @@ export const DEFAULT_STYLE: StyleDefaults = {
   starPoints: 5,
   starInnerRatio: 0.45,
   aspectLock: false,
+  pencilPreset: 'pencil-hb',
+  penPreset: 'pen-fountain',
+  highlighterPreset: 'highlighter-chisel',
 };
 
 interface SceneState {
@@ -673,6 +676,13 @@ export const useSceneStore = create<SceneState>((set, get) => {
         if (next.type === 'star') {
           if (patch.starPoints !== undefined) next.pointsCount = patch.starPoints;
           if (patch.starInnerRatio !== undefined) next.innerRadiusRatio = patch.starInnerRatio;
+        }
+        if (next.type === 'freehand') {
+          if (patch.pencilPreset !== undefined) next.strokePreset = patch.pencilPreset;
+          if (patch.penPreset !== undefined) next.strokePreset = patch.penPreset;
+        }
+        if (next.type === 'highlighter' && patch.highlighterPreset !== undefined) {
+          next.strokePreset = patch.highlighterPreset;
         }
         updates.push(next);
       }

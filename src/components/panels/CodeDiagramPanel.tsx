@@ -75,7 +75,7 @@ export const CodeDiagramPanel: React.FC = () => {
     <aside
       data-testid="code-diagram-panel"
       aria-label="Diagram as Code"
-      className="sf-panel pointer-events-auto fixed top-20 right-3 bottom-52 z-20 flex w-84 flex-col rounded-2xl p-3 text-xs"
+      className="sf-panel pointer-events-auto fixed top-16 right-2.5 bottom-24 z-30 flex w-[calc(100vw-20px)] flex-col rounded-2xl p-3 text-xs sm:top-20 sm:right-3 sm:bottom-52 sm:z-20 sm:w-84"
     >
       <div className="mb-2 flex items-center justify-between">
         <div className="flex items-center gap-1.5 font-semibold text-[var(--sf-text)]">

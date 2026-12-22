@@ -13,7 +13,6 @@ import {
   Globe,
   Hand,
   Hexagon,
-  Highlighter,
   Image as ImageIcon,
   Lock,
   MessageSquare,
@@ -34,8 +33,20 @@ import {
   Wand2,
   Waypoints,
 } from 'lucide-react';
+import type { HighlighterPreset, PenPreset, PencilPreset } from '@/types/elements';
 import type { ToolType } from '@/types/tools';
 import { createMindMapRoot } from '@/core/diagram/mindMapOps';
+import {
+  BrushCalligraphyIcon,
+  CharcoalIcon,
+  ColoredPencilIcon,
+  FinelinerIcon,
+  FountainPenIcon,
+  HighlighterChiselIcon,
+  MechanicalPencilIcon,
+  PencilSketchIcon,
+  UnderlineMarkerIcon,
+} from '@/components/icons/StrokeIcons';
 import { useAppStore } from '@/store/useAppStore';
 import { useSceneStore } from '@/store/useSceneStore';
 
@@ -69,9 +80,31 @@ const CONNECTOR_ITEMS: SubToolDef[] = [
 ];
 
 const DRAW_ITEMS: SubToolDef[] = [
-  { id: 'pen', label: 'Pen (Freehand)', shortcut: 'P', icon: <Pen className="h-4 w-4" /> },
-  { id: 'highlighter', label: 'Highlighter', shortcut: 'M', icon: <Highlighter className="h-4 w-4" /> },
-  { id: 'laser', label: 'Laser Pointer', shortcut: 'K', icon: <Sparkles className="h-4 w-4" /> },
+  { id: 'pencil', label: 'Pencil (Sketch)', shortcut: 'Shift+P', icon: <PencilSketchIcon className="h-4 w-4" /> },
+  { id: 'pen', label: 'Pen (Ink)', shortcut: 'P', icon: <FountainPenIcon className="h-4 w-4" /> },
+  { id: 'highlighter', label: 'Highlighter', shortcut: 'M', icon: <HighlighterChiselIcon className="h-4 w-4" /> },
+  { id: 'laser', label: 'Laser Pointer', shortcut: 'K', icon: <Sparkles className="h-4 w-4 text-rose-500" /> },
+];
+
+const PENCIL_PRESETS: { id: PencilPreset; label: string; icon: React.ReactNode }[] = [
+  { id: 'pencil-hb', label: 'HB Sketch', icon: <PencilSketchIcon className="h-3.5 w-3.5" /> },
+  { id: 'pencil-mechanical', label: 'Mechanical 0.5', icon: <MechanicalPencilIcon className="h-3.5 w-3.5" /> },
+  { id: 'pencil-charcoal', label: 'Soft Charcoal', icon: <CharcoalIcon className="h-3.5 w-3.5" /> },
+  { id: 'pencil-colored', label: 'Colored Pencil', icon: <ColoredPencilIcon className="h-3.5 w-3.5" /> },
+];
+
+const PEN_PRESETS: { id: PenPreset; label: string; icon: React.ReactNode }[] = [
+  { id: 'pen-fountain', label: 'Fountain Pen', icon: <FountainPenIcon className="h-3.5 w-3.5" /> },
+  { id: 'pen-ballpoint', label: 'Ballpoint', icon: <Pen className="h-3.5 w-3.5" /> },
+  { id: 'pen-fineliner', label: 'Fine Liner', icon: <FinelinerIcon className="h-3.5 w-3.5" /> },
+  { id: 'pen-brush', label: 'Calligraphy Brush', icon: <BrushCalligraphyIcon className="h-3.5 w-3.5" /> },
+];
+
+const HIGHLIGHTER_PRESETS: { id: HighlighterPreset; label: string; dot: string; icon: React.ReactNode }[] = [
+  { id: 'highlighter-chisel', label: 'Chisel Marker', dot: '#facc15', icon: <HighlighterChiselIcon className="h-3.5 w-3.5" /> },
+  { id: 'highlighter-pastel', label: 'Pastel Wash', dot: '#7dd3fc', icon: <HighlighterChiselIcon className="h-3.5 w-3.5 opacity-75" /> },
+  { id: 'highlighter-neon', label: 'Neon Glow', dot: '#a3e635', icon: <Sparkles className="h-3.5 w-3.5" /> },
+  { id: 'highlighter-underline', label: 'Soft Underline', dot: '#f472b6', icon: <UnderlineMarkerIcon className="h-3.5 w-3.5" /> },
 ];
 
 const BASE_SIZE = 36;
@@ -91,10 +124,12 @@ export const ToolDock: React.FC = () => {
   const embedMode = useAppStore((s) => s.embedMode);
   const readOnlyView = useAppStore((s) => s.readOnlyView);
   const showToast = useAppStore((s) => s.showToast);
+  const styleDefaults = useSceneStore((s) => s.styleDefaults);
+  const applyStyle = useSceneStore((s) => s.applyStyleToSelection);
 
   const [lastShape, setLastShape] = useState<ToolType>('rectangle');
   const [lastConnector, setLastConnector] = useState<ToolType>('arrow');
-  const [lastDraw, setLastDraw] = useState<ToolType>('pen');
+  const [lastDraw, setLastDraw] = useState<ToolType>('pencil');
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -217,7 +252,7 @@ export const ToolDock: React.FC = () => {
   );
 
   return (
-    <div className="pointer-events-none fixed bottom-4 left-1/2 z-40 flex w-fit max-w-[calc(100vw-360px)] -translate-x-1/2 justify-center">
+    <div className="pointer-events-none fixed bottom-2.5 left-1/2 z-40 flex w-fit max-w-[calc(100vw-16px)] -translate-x-1/2 justify-center md:bottom-4 md:max-w-[calc(100vw-380px)]">
       <div
         role="toolbar"
         aria-label="Drawing tools dock"
@@ -231,7 +266,7 @@ export const ToolDock: React.FC = () => {
           setHoveredKey(null);
           scheduleWave();
         }}
-        className="sf-dock pointer-events-auto flex flex-nowrap items-end gap-1 rounded-2xl px-2 py-1.5"
+        className="sf-dock sf-scrollbar pointer-events-auto flex flex-nowrap items-end gap-1 overflow-x-auto rounded-2xl px-2 py-1.5 md:overflow-visible"
       >
         {/* Group 1: Navigation */}
         {renderButton(
@@ -403,7 +438,7 @@ export const ToolDock: React.FC = () => {
               align="center"
               side="top"
               sideOffset={12}
-              className="sf-panel z-50 min-w-[184px] rounded-xl p-1.5 text-xs"
+              className="sf-panel z-50 max-h-[65vh] w-[240px] overflow-y-auto rounded-2xl p-2 text-xs"
             >
               {DRAW_ITEMS.map((item) => (
                 <DropdownMenu.Item
@@ -425,6 +460,84 @@ export const ToolDock: React.FC = () => {
                   )}
                 </DropdownMenu.Item>
               ))}
+
+              <DropdownMenu.Separator className="my-1.5 h-px bg-[var(--sf-border)]" />
+              <div className="px-2 py-1 text-[10px] font-bold tracking-wider text-[var(--sf-text-muted)] uppercase">
+                Pencil Strokes
+              </div>
+              <div className="grid grid-cols-2 gap-1 px-1 pb-1.5">
+                {PENCIL_PRESETS.map((p) => (
+                  <DropdownMenu.Item
+                    key={p.id}
+                    data-testid={`tool-preset-${p.id}`}
+                    onSelect={() => {
+                      applyStyle({ pencilPreset: p.id });
+                      setActiveTool('pencil');
+                    }}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium outline-none hover:bg-[var(--sf-surface-muted)] ${
+                      activeTool === 'pencil' && styleDefaults.pencilPreset === p.id
+                        ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                        : ''
+                    }`}
+                  >
+                    {p.icon}
+                    <span className="truncate">{p.label}</span>
+                  </DropdownMenu.Item>
+                ))}
+              </div>
+
+              <div className="px-2 py-1 text-[10px] font-bold tracking-wider text-[var(--sf-text-muted)] uppercase">
+                Pen Nibs
+              </div>
+              <div className="grid grid-cols-2 gap-1 px-1 pb-1.5">
+                {PEN_PRESETS.map((p) => (
+                  <DropdownMenu.Item
+                    key={p.id}
+                    data-testid={`tool-preset-${p.id}`}
+                    onSelect={() => {
+                      applyStyle({ penPreset: p.id });
+                      setActiveTool('pen');
+                    }}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium outline-none hover:bg-[var(--sf-surface-muted)] ${
+                      activeTool === 'pen' && styleDefaults.penPreset === p.id
+                        ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                        : ''
+                    }`}
+                  >
+                    {p.icon}
+                    <span className="truncate">{p.label}</span>
+                  </DropdownMenu.Item>
+                ))}
+              </div>
+
+              <div className="px-2 py-1 text-[10px] font-bold tracking-wider text-[var(--sf-text-muted)] uppercase">
+                Highlighters
+              </div>
+              <div className="grid grid-cols-2 gap-1 px-1">
+                {HIGHLIGHTER_PRESETS.map((p) => (
+                  <DropdownMenu.Item
+                    key={p.id}
+                    data-testid={`tool-preset-${p.id}`}
+                    onSelect={() => {
+                      applyStyle({ highlighterPreset: p.id });
+                      setActiveTool('highlighter');
+                    }}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium outline-none hover:bg-[var(--sf-surface-muted)] ${
+                      activeTool === 'highlighter' && styleDefaults.highlighterPreset === p.id
+                        ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
+                        : ''
+                    }`}
+                  >
+                    {p.icon}
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: p.dot }}
+                    />
+                    <span className="truncate">{p.label}</span>
+                  </DropdownMenu.Item>
+                ))}
+              </div>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>

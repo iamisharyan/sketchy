@@ -9,6 +9,9 @@ const DEFAULT_SETTINGS: AIProviderSettings = {
   provider: 'gemini',
   geminiKey: '',
   geminiModel: 'gemini-2.5-flash',
+  pollinationsKey: '',
+  pollinationsModel: 'openai',
+  pollinationsImageModel: 'flux',
   openaiKey: '',
   openaiModel: 'gpt-4o-mini',
   openaiBaseUrl: 'https://api.openai.com/v1',
@@ -80,6 +83,11 @@ export const useAIStore = create<AIState>((set, get) => ({
     if (!proposal) return;
     const scene = useSceneStore.getState();
 
+    if (proposal.assets) {
+      for (const asset of Object.values(proposal.assets)) {
+        scene.addAsset(asset);
+      }
+    }
     if (proposal.deletions.length > 0) {
       scene.deleteElements(proposal.deletions, `AI: ${proposal.title}`, true);
     }

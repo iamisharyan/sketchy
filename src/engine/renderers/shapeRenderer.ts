@@ -540,7 +540,7 @@ export function renderElement(
 
     case 'freehand':
     case 'highlighter':
-      renderFreehandElement(ctx, el);
+      renderFreehandElement(ctx, el, options.theme);
       break;
 
     case 'text': {

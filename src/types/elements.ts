@@ -129,10 +129,27 @@ export interface LinearElement extends BaseElement {
   labelBgColor?: string;
 }
 
+export type PencilPreset =
+  | 'pencil-hb'
+  | 'pencil-mechanical'
+  | 'pencil-charcoal'
+  | 'pencil-colored';
+
+export type PenPreset = 'pen-fountain' | 'pen-ballpoint' | 'pen-fineliner' | 'pen-brush';
+
+export type HighlighterPreset =
+  | 'highlighter-chisel'
+  | 'highlighter-pastel'
+  | 'highlighter-neon'
+  | 'highlighter-underline';
+
+export type FreehandPreset = PencilPreset | PenPreset | HighlighterPreset;
+
 export interface FreehandElement extends BaseElement {
   type: 'freehand' | 'highlighter';
   points: StrokePoint[];
   simulatePressure: boolean;
+  strokePreset?: FreehandPreset;
 }
 
 export interface TextElement extends BaseElement {

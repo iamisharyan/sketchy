@@ -7,6 +7,7 @@ import {
   Download,
   FileText,
   FolderOpen,
+  Github,
   History,
   Keyboard,
   Layers,
@@ -21,9 +22,9 @@ import {
   Share2,
   Shapes,
   SlidersHorizontal,
+  Star,
   Sun,
   Undo2,
-  User,
   Wand2,
 } from 'lucide-react';
 import { canRedo, canUndo } from '@/core/history/historyManager';
@@ -79,7 +80,6 @@ export const MainToolbar: React.FC = () => {
   const setWelcomeModalOpen = useAppStore((s) => s.setWelcomeModalOpen);
   const startTour = useAppStore((s) => s.startTour);
   const setPreferencesModalOpen = useAppStore((s) => s.setPreferencesModalOpen);
-  const setAboutModalOpen = useAppStore((s) => s.setAboutModalOpen);
   const showToast = useAppStore((s) => s.showToast);
 
   const collabPeersCount = useCollabStore((s) => s.peers.length);
@@ -102,18 +102,23 @@ export const MainToolbar: React.FC = () => {
 
   return (
     <>
-      <header className="pointer-events-none fixed top-4 right-4 left-4 z-30 flex items-center justify-between gap-4">
+      <header className="pointer-events-none fixed top-2.5 right-2.5 left-2.5 z-30 flex items-center justify-between gap-2 sm:top-4 sm:right-4 sm:left-4 sm:gap-4">
         {/* Top-Left Island: Brand Menu, Board Title, Undo / Redo */}
-        <div className="sf-panel pointer-events-auto flex h-11 shrink-0 items-center gap-1.5 rounded-2xl px-2">
+        <div className="sf-panel pointer-events-auto flex h-10 shrink-0 items-center gap-1 rounded-2xl px-1.5 sm:h-11 sm:gap-1.5 sm:px-2">
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
               <button
                 type="button"
                 aria-label="Sketchy File Menu"
                 data-testid="file-menu-trigger"
-                className="sf-btn flex h-8 items-center gap-1.5 rounded-xl px-2 hover:bg-[var(--sf-surface-muted)]"
+                className="sf-btn flex h-8 items-center gap-1.5 rounded-xl px-1.5 hover:bg-[var(--sf-surface-muted)] sm:px-2"
               >
-                <Logo />
+                <span className="hidden sm:inline-flex">
+                  <Logo />
+                </span>
+                <span className="inline-flex sm:hidden">
+                  <Logo compact size={24} />
+                </span>
               </button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
@@ -153,14 +158,6 @@ export const MainToolbar: React.FC = () => {
                 >
                   <Settings2 className="h-3.5 w-3.5" />
                   Preferences, i18n &amp; Plugins
-                </DropdownMenu.Item>
-                <DropdownMenu.Item
-                  data-testid="menu-about-developer"
-                  onSelect={() => setAboutModalOpen(true)}
-                  className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 outline-none hover:bg-[var(--sf-surface-muted)]"
-                >
-                  <User className="h-3.5 w-3.5 text-[var(--sf-accent)]" />
-                  About Developer
                 </DropdownMenu.Item>
                 <DropdownMenu.Separator className="my-1 h-px bg-[var(--sf-border)]" />
                 <DropdownMenu.Item
@@ -230,7 +227,7 @@ export const MainToolbar: React.FC = () => {
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
 
-          <div className="h-4 w-px bg-[var(--sf-border)]" />
+          <div className="hidden h-4 w-px bg-[var(--sf-border)] sm:block" />
 
           <input
             type="text"
@@ -238,7 +235,7 @@ export const MainToolbar: React.FC = () => {
             value={doc.name}
             readOnly={readOnlyView}
             onChange={(e) => setBoardName(e.target.value)}
-            className="w-28 rounded-lg bg-transparent px-2 py-1 text-xs font-semibold text-[var(--sf-text)] outline-none focus:bg-[var(--sf-surface-muted)] sm:w-40"
+            className="hidden w-28 rounded-lg bg-transparent px-2 py-1 text-xs font-semibold text-[var(--sf-text)] outline-none focus:bg-[var(--sf-surface-muted)] sm:block sm:w-40"
           />
 
           <div className="h-4 w-px bg-[var(--sf-border)]" />
@@ -269,8 +266,8 @@ export const MainToolbar: React.FC = () => {
           </div>
         </div>
 
-        {/* Top-Right Island: High-Frequency Actions + More Popover */}
-        <div className="sf-panel pointer-events-auto flex h-11 shrink-0 items-center gap-1 rounded-2xl px-2">
+        {/* Top-Right Island: High-Frequency Actions, More Popover, GitHub Star & Share */}
+        <div className="sf-panel pointer-events-auto flex h-10 shrink-0 items-center gap-0.5 rounded-2xl px-1.5 sm:h-11 sm:gap-1 sm:px-2">
           <button
             type="button"
             onClick={toggleCommentsPanel}
@@ -278,7 +275,7 @@ export const MainToolbar: React.FC = () => {
             title="Comments & @mentions"
             aria-label="Comments"
             data-testid="toggle-comments-panel"
-            className={`sf-btn flex h-8 w-8 items-center justify-center rounded-xl ${
+            className={`sf-btn hidden h-8 w-8 items-center justify-center rounded-xl sm:flex ${
               showCommentsPanel
                 ? 'bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
                 : 'text-[var(--sf-text-muted)] hover:bg-[var(--sf-surface-muted)] hover:text-[var(--sf-text)]'
@@ -293,7 +290,7 @@ export const MainToolbar: React.FC = () => {
             title="Export PNG, SVG, PDF, Markdown"
             aria-label="Export"
             data-testid="open-export-btn"
-            className="sf-btn flex h-8 w-8 items-center justify-center rounded-xl text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]"
+            className="sf-btn hidden h-8 w-8 items-center justify-center rounded-xl text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)] sm:flex"
           >
             <Download className="h-4 w-4" />
           </button>
@@ -304,12 +301,12 @@ export const MainToolbar: React.FC = () => {
             title="Present Slides"
             aria-label="Present"
             data-testid="start-present-btn"
-            className="sf-btn flex h-8 w-8 items-center justify-center rounded-xl text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)]"
+            className="sf-btn hidden h-8 w-8 items-center justify-center rounded-xl text-[var(--sf-text)] hover:bg-[var(--sf-surface-muted)] sm:flex"
           >
             <Play className="h-4 w-4" />
           </button>
 
-          <div className="mx-0.5 h-4 w-px bg-[var(--sf-border)]" />
+          <div className="mx-0.5 hidden h-4 w-px bg-[var(--sf-border)] sm:block" />
 
           <button
             type="button"
@@ -463,20 +460,34 @@ export const MainToolbar: React.FC = () => {
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
 
+          <a
+            href="https://github.com/iamisharyan/sketchy"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Star Sketchy on GitHub"
+            aria-label="Star on GitHub"
+            data-testid="top-github-star-btn"
+            className="sf-btn flex h-8 items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-50/80 px-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25 sm:px-2.5"
+          >
+            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+            <span className="hidden md:inline">Star</span>
+            <Github className="hidden h-3.5 w-3.5 sm:block" />
+          </a>
+
           <button
             type="button"
             onClick={() => setShareModalOpen(true)}
             title="Collaborate & Share"
             aria-label="Share"
             data-testid="open-share-btn"
-            className={`sf-btn relative flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold shadow-xs ${
+            className={`sf-btn relative flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold shadow-xs sm:px-3 ${
               collabRoomId
                 ? 'bg-emerald-600 text-white hover:bg-emerald-500'
                 : 'bg-indigo-600 text-white hover:bg-indigo-500'
             }`}
           >
             <Share2 className="h-3.5 w-3.5" />
-            <span>Share</span>
+            <span className="hidden sm:inline">Share</span>
             {collabRoomId && (
               <span className="rounded-full bg-white/20 px-1.5 text-[10px]">
                 {collabPeersCount + 1}

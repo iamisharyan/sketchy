@@ -23,6 +23,32 @@ test.describe('Milestone 1: Core Canvas', () => {
 
     await page.goto('/');
     await expect(page.getByTestId('whiteboard-canvas')).toBeVisible();
+    const splashVisible = await page.getByTestId('splash-screen').isVisible().catch(() => false);
+    if (splashVisible) {
+      await page.waitForTimeout(450);
+      const splashScroll = await page.evaluate(() => ({
+        scrollW: document.documentElement.scrollWidth,
+        clientW: document.documentElement.clientWidth,
+        scrollH: document.documentElement.scrollHeight,
+        clientH: document.documentElement.clientHeight,
+      }));
+      expect(splashScroll.scrollW).toBeLessThanOrEqual(splashScroll.clientW);
+      expect(splashScroll.scrollH).toBeLessThanOrEqual(splashScroll.clientH);
+      await page.screenshot({ path: 'docs/screenshots/m5-splash-screen.png' });
+    }
+
+    // Hide & Show left iOS Inspector sidebar
+    await expect(page.getByTestId('style-panel')).toBeVisible();
+    await page.getByTestId('hide-style-panel-btn').click();
+    await expect(page.getByTestId('style-panel')).toBeHidden();
+    await page.getByTestId('show-style-panel-btn').click();
+    await expect(page.getByTestId('style-panel')).toBeVisible();
+
+    // Top-right Star on GitHub button links to https://github.com/iamisharyan/sketchy
+    await expect(page.getByTestId('top-github-star-btn')).toHaveAttribute(
+      'href',
+      'https://github.com/iamisharyan/sketchy',
+    );
 
     const canvas = page.getByTestId('whiteboard-canvas');
     const box = await canvas.boundingBox();
@@ -36,7 +62,7 @@ test.describe('Milestone 1: Core Canvas', () => {
         await page.getByTestId('shapes-flyout-trigger').click();
       } else if (['arrow', 'line', 'polyline', 'connector'].includes(toolId)) {
         await page.getByTestId('connectors-flyout-trigger').click();
-      } else if (['pen', 'highlighter', 'laser'].includes(toolId)) {
+      } else if (['pencil', 'pen', 'highlighter', 'laser'].includes(toolId)) {
         await page.getByTestId('draw-flyout-trigger').click();
       }
       await page.getByTestId(`tool-${toolId}`).click();
@@ -64,7 +90,28 @@ test.describe('Milestone 1: Core Canvas', () => {
     await drawShapeTool('polygon', 120, 10, 230, 110);
     await drawShapeTool('star', 250, 10, 350, 110);
     await drawShapeTool('arrow', -60, -90, -30, -90);
-    await drawShapeTool('pen', -220, 140, -100, 190);
+    // Test Pencil preset + upward stroke preserves exact coordinates (never jumps upward)
+    await page.getByTestId('draw-flyout-trigger').click();
+    await page.getByTestId('tool-preset-pencil-charcoal').click();
+    await page.mouse.move(cx - 220, cy + 190);
+    await page.mouse.down();
+    await page.mouse.move(cx - 100, cy + 130, { steps: 6 });
+    await page.mouse.up();
+
+    const upwardStroke = await page.evaluate(() => {
+      const s = (window as unknown as SketchForgeDebugWindow).__SKETCHFORGE__!.getSceneStore.getState();
+      const pageData = s.getActivePage() as unknown as {
+        elementOrder: string[];
+        elements: Record<string, { type: string; y: number; strokePreset?: string; points?: { x: number; y: number }[]; versionNonce: number }>;
+      };
+      const lastId = pageData.elementOrder[pageData.elementOrder.length - 1];
+      return pageData.elements[lastId];
+    });
+    expect(upwardStroke.type).toBe('freehand');
+    expect(upwardStroke.strokePreset).toBe('pencil-charcoal');
+    // Minimum Y should match cy + 130 (~490 on 720p), never jumped upward by negative minY
+    expect(Math.abs(upwardStroke.y - (cy + 130))).toBeLessThanOrEqual(8);
+    expect(Math.min(...(upwardStroke.points?.map((p) => p.y) ?? [0]))).toBeCloseTo(0, 1);
 
     // Check element count via engine hook
     const countAfterDraw = await page.evaluate(() => {
@@ -127,6 +174,7 @@ test.describe('Milestone 1: Core Canvas', () => {
     await page.waitForTimeout(700); // wait for debounced IndexedDB autosave
     await page.reload();
     await expect(page.getByTestId('whiteboard-canvas')).toBeVisible();
+    await page.getByTestId('splash-screen').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
     await page.waitForTimeout(300);
 
     const restoredPageCount = await page.evaluate(
@@ -138,9 +186,9 @@ test.describe('Milestone 1: Core Canvas', () => {
 
     // Eraser tool removes an element
     await page.getByTestId('tool-eraser').click();
-    await page.mouse.move(cx - 230, cy + 130);
+    await page.mouse.move(cx - 230, cy + 195);
     await page.mouse.down();
-    await page.mouse.move(cx - 90, cy + 200, { steps: 8 });
+    await page.mouse.move(cx - 90, cy + 125, { steps: 8 });
     await page.mouse.up();
     await page.waitForTimeout(200);
     const countAfterErase = await page.evaluate(() => {
@@ -150,5 +198,51 @@ test.describe('Milestone 1: Core Canvas', () => {
     expect(countAfterErase).toBeLessThan(10);
 
     expect(errors).toEqual([]);
+  });
+
+  test('renders clean phone viewport UI without horizontal overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(page.getByTestId('whiteboard-canvas')).toBeVisible();
+    const splashVisible = await page.getByTestId('splash-screen').isVisible().catch(() => false);
+    if (splashVisible) {
+      await page.waitForTimeout(450);
+      const splashScroll = await page.evaluate(() => ({
+        scrollW: document.documentElement.scrollWidth,
+        clientW: document.documentElement.clientWidth,
+        scrollH: document.documentElement.scrollHeight,
+        clientH: document.documentElement.clientHeight,
+      }));
+      expect(splashScroll.scrollW).toBeLessThanOrEqual(splashScroll.clientW);
+      expect(splashScroll.scrollH).toBeLessThanOrEqual(splashScroll.clientH);
+      await page.screenshot({ path: 'docs/screenshots/m5-splash-phone.png' });
+    }
+    await expect(page.getByTestId('tool-dock')).toBeVisible();
+    await expect(page.getByTestId('top-github-star-btn')).toBeVisible();
+    await page.getByTestId('splash-screen').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
+
+    // Left inspector starts collapsed on phone and can be opened cleanly
+    await expect(page.getByTestId('style-panel')).toBeHidden();
+    await page.getByTestId('show-style-panel-btn').click();
+    await expect(page.getByTestId('style-panel')).toBeVisible();
+    await page.getByTestId('hide-style-panel-btn').click();
+    await expect(page.getByTestId('style-panel')).toBeHidden();
+
+    // Verify top-right and dock fit inside 390px phone viewport
+    const bounds = await page.evaluate(() => {
+      const share = document.querySelector('[data-testid="open-share-btn"]')?.getBoundingClientRect();
+      const dock = document.querySelector('[data-testid="tool-dock"]')?.getBoundingClientRect();
+      return {
+        shareRight: share?.right ?? 0,
+        dockLeft: dock?.left ?? 0,
+        dockRight: dock?.right ?? 0,
+        vw: window.innerWidth,
+      };
+    });
+    expect(bounds.shareRight).toBeLessThanOrEqual(bounds.vw);
+    expect(bounds.dockLeft).toBeGreaterThanOrEqual(0);
+    expect(bounds.dockRight).toBeLessThanOrEqual(bounds.vw);
+
+    await page.screenshot({ path: 'docs/screenshots/m5-mobile-phone.png' });
   });
 });

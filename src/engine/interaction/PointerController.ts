@@ -183,6 +183,7 @@ export class PointerController {
     this.mode = { kind: 'idle' };
     this.engine.overlay.transientElements = [];
     if (draft.points.length >= 2) {
+      draft.versionNonce++;
       useSceneStore.getState().addElement(draft, 'Draw polyline', true);
       if (!useAppStore.getState().toolLocked) {
         useAppStore.getState().setActiveTool('select');
@@ -612,9 +613,23 @@ export class PointerController {
       return;
     }
 
-    if (tool === 'pen' || tool === 'highlighter') {
+    if (tool === 'pencil' || tool === 'pen' || tool === 'highlighter') {
       const style = scene.styleDefaults;
       const isHighlighter = tool === 'highlighter';
+      const isPencil = tool === 'pencil';
+      const strokePreset = isHighlighter
+        ? style.highlighterPreset
+        : isPencil
+          ? style.pencilPreset
+          : style.penPreset;
+      const hlColor =
+        strokePreset === 'highlighter-pastel'
+          ? '#a5f3fc'
+          : strokePreset === 'highlighter-neon'
+            ? '#a3e635'
+            : strokePreset === 'highlighter-underline'
+              ? '#f472b6'
+              : '#facc15';
       const initialPt: StrokePoint = {
         x: 0,
         y: 0,
@@ -626,7 +641,7 @@ export class PointerController {
           y: worldPt.y,
           width: 4,
           height: 4,
-          strokeColor: isHighlighter ? '#facc15' : style.strokeColor,
+          strokeColor: isHighlighter ? hlColor : style.strokeColor,
           fillColor: 'transparent',
           fillStyle: 'none',
           strokeWidth: isHighlighter ? Math.max(4, style.strokeWidth * 2) : style.strokeWidth,
@@ -634,6 +649,7 @@ export class PointerController {
         type: isHighlighter ? 'highlighter' : 'freehand',
         points: [initialPt],
         simulatePressure: e.pointerType === 'mouse' || e.pressure === 0,
+        strokePreset,
       };
       this.mode = { kind: 'draw-freehand', draft, points: [initialPt] };
       this.engine.overlay.transientElements = [draft];
@@ -1263,6 +1279,7 @@ export class PointerController {
               { x: 0, y: 0 },
               { x: 140, y: 0 },
             ];
+            draft.versionNonce++;
           }
           scene.addElement(draft, `Add ${draft.type}`, true);
         } else {
@@ -1282,6 +1299,7 @@ export class PointerController {
             if (draft.type === 'callout') {
               draft.tailPoint = { x: 35, y: 118 };
             }
+            draft.versionNonce++;
           }
           scene.addElement(draft, `Add ${draft.type}`, true);
         }
@@ -1317,6 +1335,7 @@ export class PointerController {
             x: p.x - minX,
             y: p.y - minY,
           }));
+          draft.versionNonce++;
           scene.addElement(draft, draft.type === 'highlighter' ? 'Highlight' : 'Freehand stroke', false);
         }
         return;

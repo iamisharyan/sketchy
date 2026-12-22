@@ -4,7 +4,6 @@ import { decompressTokenToDocument } from '@/collab/crypto';
 import { WhiteboardCanvas } from '@/components/canvas/WhiteboardCanvas';
 import { BoardsDashboard } from '@/components/dashboard/BoardsDashboard';
 import { AISettingsModal } from '@/components/modals/AISettingsModal';
-import { AboutDeveloperModal } from '@/components/modals/AboutDeveloperModal';
 import { CommandPalette } from '@/components/modals/CommandPalette';
 import { ExportModal } from '@/components/modals/ExportModal';
 import { ImageEditModal, PdfImportModal } from '@/components/modals/ImageEditModal';
@@ -14,6 +13,7 @@ import { ShareModal } from '@/components/modals/ShareModal';
 import { ShortcutsModal } from '@/components/modals/ShortcutsModal';
 import { WelcomeTemplatesModal } from '@/components/modals/WelcomeTemplatesModal';
 import { OnboardingTour } from '@/components/onboarding/OnboardingTour';
+import { SplashScreen } from '@/components/onboarding/SplashScreen';
 import { AIPanel } from '@/components/panels/AIPanel';
 import { CodeDiagramPanel } from '@/components/panels/CodeDiagramPanel';
 import { CommentsPanel } from '@/components/panels/CommentsPanel';
@@ -211,8 +211,8 @@ export const App: React.FC = () => {
       <WelcomeTemplatesModal />
       <BoardsDashboard />
       <PreferencesAndPluginsModal />
-      <AboutDeveloperModal />
       <OnboardingTour />
+      <SplashScreen />
 
       {toastMessage && (
         <div

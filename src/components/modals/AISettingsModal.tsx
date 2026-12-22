@@ -8,6 +8,7 @@ import { useAppStore } from '@/store/useAppStore';
 
 const PROVIDERS: { id: AIProviderId; label: string }[] = [
   { id: 'gemini', label: 'Google Gemini' },
+  { id: 'pollinations', label: 'Pollinations AI' },
   { id: 'openai', label: 'OpenAI' },
   { id: 'anthropic', label: 'Anthropic Claude' },
   { id: 'ollama', label: 'Local Ollama' },
@@ -104,6 +105,46 @@ export const AISettingsModal: React.FC = () => {
                   className="w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface-solid)] px-3 py-2 outline-none"
                 />
               </label>
+            </div>
+          )}
+
+          {settings.provider === 'pollinations' && (
+            <div className="space-y-2.5">
+              <label className="block space-y-1">
+                <span className="font-semibold text-[var(--sf-text-muted)]">
+                  Pollinations API Key (pk_ / sk_, optional for free tier)
+                </span>
+                <input
+                  type="password"
+                  data-testid="ai-key-input"
+                  value={settings.pollinationsKey}
+                  onChange={(e) => updateSettings({ pollinationsKey: e.target.value })}
+                  placeholder="pk_... or sk_... (from enter.pollinations.ai)"
+                  className="w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface-solid)] px-3 py-2 outline-none"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block space-y-1">
+                  <span className="font-semibold text-[var(--sf-text-muted)]">Text Model</span>
+                  <input
+                    type="text"
+                    value={settings.pollinationsModel}
+                    onChange={(e) => updateSettings({ pollinationsModel: e.target.value })}
+                    placeholder="openai"
+                    className="w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface-solid)] px-3 py-2 outline-none"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="font-semibold text-[var(--sf-text-muted)]">Image Model</span>
+                  <input
+                    type="text"
+                    value={settings.pollinationsImageModel}
+                    onChange={(e) => updateSettings({ pollinationsImageModel: e.target.value })}
+                    placeholder="flux"
+                    className="w-full rounded-xl border border-[var(--sf-border)] bg-[var(--sf-surface-solid)] px-3 py-2 outline-none"
+                  />
+                </label>
+              </div>
             </div>
           )}
 

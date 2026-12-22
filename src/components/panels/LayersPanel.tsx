@@ -37,7 +37,7 @@ export const LayersPanel: React.FC = () => {
     <aside
       data-testid="layers-panel"
       aria-label="Layers"
-      className="sf-panel pointer-events-auto fixed top-20 right-3 bottom-52 z-20 flex w-64 flex-col rounded-2xl p-3 text-xs"
+      className="sf-panel pointer-events-auto fixed top-16 right-2.5 bottom-24 z-30 flex w-[calc(100vw-20px)] flex-col rounded-2xl p-3 text-xs sm:top-20 sm:right-3 sm:bottom-52 sm:z-20 sm:w-64"
     >
       <div className="mb-2 flex items-center justify-between">
         <h2 className="font-semibold text-[var(--sf-text)]">Layers ({activePage.elementOrder.length})</h2>

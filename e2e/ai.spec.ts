@@ -24,6 +24,29 @@ test.describe('Milestone 3: BYOK AI Features', () => {
     });
 
     await page.route('**/generativelanguage.googleapis.com/**', async (route) => {
+      const reqUrl = route.request().url();
+      if (reqUrl.includes('flash-image') || reqUrl.includes('exp-image-generation')) {
+        // 1x1 valid transparent PNG base64
+        const tinyPng =
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    { inlineData: { mimeType: 'image/png', data: tinyPng } },
+                  ],
+                },
+              },
+            ],
+          }),
+        });
+        return;
+      }
+
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -60,11 +83,13 @@ test.describe('Milestone 3: BYOK AI Features', () => {
     await page.goto('/');
     await expect(page.getByTestId('whiteboard-canvas')).toBeVisible();
 
-    // Open AI Panel & BYOK Settings from Dock
+    // Open AI Panel & BYOK Settings from Dock (verify Pollinations AI option + Gemini)
     await page.getByTestId('dock-ai-btn').click();
     await expect(page.getByTestId('ai-panel')).toBeVisible();
     await page.getByTestId('open-ai-settings-btn').click();
     await expect(page.getByTestId('ai-settings-modal')).toBeVisible();
+    await page.getByTestId('ai-provider-pollinations').click();
+    await page.getByTestId('ai-key-input').fill('pk_test_pollinations_key');
     await page.getByTestId('ai-provider-gemini').click();
     await page.getByTestId('ai-key-input').fill('test-byok-key-local-only');
     await page.getByRole('button', { name: 'Save' }).click();
@@ -119,6 +144,19 @@ test.describe('Milestone 3: BYOK AI Features', () => {
       return Object.values(pg.elements).map((e) => e.type);
     });
     expect(typesAfterClean).not.toContain('freehand');
+
+    // 4. Gemini Image Generation onto Board
+    await page.getByTestId('ai-generate-image-btn').click();
+    await page.getByTestId('ai-prompt-input').fill('Isometric cloud diagram icon');
+    await page.getByTestId('ai-send-btn').click();
+    await expect(page.getByTestId('ai-proposal-preview')).toBeVisible();
+    await page.getByTestId('ai-accept-btn').click();
+
+    const typesAfterImg = await page.evaluate(() => {
+      const pg = (window as unknown as DebugWin).__SKETCHFORGE__!.getSceneStore.getState().getActivePage();
+      return Object.values(pg.elements).map((e) => e.type);
+    });
+    expect(typesAfterImg).toContain('image');
 
     expect(errors).toEqual([]);
   });

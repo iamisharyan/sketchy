@@ -41,7 +41,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ extraCommands = 
   const setWelcomeModalOpen = useAppStore((s) => s.setWelcomeModalOpen);
   const startTour = useAppStore((s) => s.startTour);
   const setPreferencesModalOpen = useAppStore((s) => s.setPreferencesModalOpen);
-  const setAboutModalOpen = useAppStore((s) => s.setAboutModalOpen);
   const setLanguage = useAppStore((s) => s.setLanguage);
   const setTheme = useAppStore((s) => s.setTheme);
   const resolvedTheme = useAppStore((s) => s.resolvedTheme);
@@ -114,7 +113,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ extraCommands = 
       { id: 'open-templates', label: 'Open Templates Gallery', category: 'Workspace', run: () => setWelcomeModalOpen(true) },
       { id: 'start-tour', label: 'Start Interactive Tour', category: 'Workspace', run: () => startTour() },
       { id: 'open-preferences', label: 'Preferences, Accessibility & Plugins', category: 'Workspace', run: () => setPreferencesModalOpen(true) },
-      { id: 'open-about', label: 'About Developer (@iamisharyan)', category: 'Workspace', run: () => setAboutModalOpen(true) },
+      { id: 'open-github', label: 'Star Sketchy on GitHub', category: 'Workspace', run: () => window.open('https://github.com/iamisharyan/sketchy', '_blank', 'noopener,noreferrer') },
       { id: 'lang-ar', label: 'Switch Language to Arabic (RTL)', category: 'Language', run: () => setLanguage('ar') },
       { id: 'lang-en', label: 'Switch Language to English', category: 'Language', run: () => setLanguage('en') },
       { id: 'theme-toggle', label: `Switch to ${resolvedTheme === 'dark' ? 'Light' : 'Dark'} Theme`, category: 'Appearance', run: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark') },
@@ -156,7 +155,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ extraCommands = 
     setWelcomeModalOpen,
     startTour,
     setPreferencesModalOpen,
-    setAboutModalOpen,
     setLanguage,
     toggleMinimap,
     toggleRulers,

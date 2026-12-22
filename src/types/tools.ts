@@ -2,6 +2,9 @@ import type {
   ArrowheadType,
   FillStyle,
   GradientConfig,
+  HighlighterPreset,
+  PenPreset,
+  PencilPreset,
   RoutingMode,
   ShadowConfig,
   StrokeStyle,
@@ -23,6 +26,7 @@ export type ToolType =
   | 'polyline'
   | 'arrow'
   | 'connector'
+  | 'pencil'
   | 'pen'
   | 'highlighter'
   | 'text'
@@ -64,6 +68,9 @@ export interface StyleDefaults {
   starPoints: number;
   starInnerRatio: number;
   aspectLock: boolean;
+  pencilPreset: PencilPreset;
+  penPreset: PenPreset;
+  highlighterPreset: HighlighterPreset;
 }
 
 export interface AlignmentGuide {

@@ -16,6 +16,7 @@ import {
   ArrowUp,
   ArrowUpToLine,
   ChevronDown,
+  ChevronLeft,
   Columns3,
   Copy,
   FlipHorizontal,
@@ -27,11 +28,20 @@ import {
   Network,
   RotateCw,
   Rows3,
+  SlidersHorizontal,
   Trash2,
   Ungroup,
   Wand2,
 } from 'lucide-react';
-import type { ArrowheadType, FillStyle, RoutingMode, StrokeStyle } from '@/types/elements';
+import type {
+  ArrowheadType,
+  FillStyle,
+  HighlighterPreset,
+  PenPreset,
+  PencilPreset,
+  RoutingMode,
+  StrokeStyle,
+} from '@/types/elements';
 import { createMindMapChildAndEdge } from '@/core/diagram/mindMapOps';
 import { bumpVersion } from '@/core/geometry/elementOps';
 import { generateId } from '@/core/geometry/math';
@@ -70,6 +80,7 @@ const ARROWHEADS: { id: ArrowheadType; label: string }[] = [
 
 export const StylePanel: React.FC = () => {
   const showStylePanel = useAppStore((s) => s.showStylePanel);
+  const toggleStylePanel = useAppStore((s) => s.toggleStylePanel);
   const colorBlindPalette = useAppStore((s) => s.colorBlindPalette);
   const activeTool = useAppStore((s) => s.activeTool);
 
@@ -97,7 +108,21 @@ export const StylePanel: React.FC = () => {
 
   const [layoutOpen, setLayoutOpen] = useState(false);
 
-  if (!showStylePanel) return null;
+  if (!showStylePanel) {
+    return (
+      <button
+        type="button"
+        data-testid="show-style-panel-btn"
+        aria-label="Show Inspector"
+        title="Show Inspector"
+        onClick={toggleStylePanel}
+        className="sf-ios-panel sf-btn pointer-events-auto fixed top-[66px] left-2.5 z-20 flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold sm:top-[76px] sm:left-4"
+      >
+        <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--sf-accent)]" />
+        <span className="hidden sm:inline">Inspector</span>
+      </button>
+    );
+  }
 
   const runAutoLayout = async (algo: LayoutAlgorithm) => {
     const { nodes, edges } = extractGraphForLayout(activePage, selectedIds);
@@ -163,10 +188,33 @@ export const StylePanel: React.FC = () => {
     <aside
       data-testid="style-panel"
       aria-label="Style Inspector"
-      className="sf-panel sf-scrollbar pointer-events-auto fixed top-[76px] left-4 z-20 flex max-h-[calc(100vh-160px)] w-[236px] flex-col gap-3 overflow-y-auto rounded-2xl p-3 text-xs"
+      className="sf-ios-panel sf-scrollbar pointer-events-auto fixed top-[66px] left-2.5 z-20 flex max-h-[calc(100vh-176px)] w-[242px] flex-col gap-2.5 overflow-y-auto rounded-[22px] p-3 text-xs sm:top-[76px] sm:left-4 sm:max-h-[calc(100vh-160px)] sm:w-[248px]"
     >
+      {/* iOS Sidebar Header with Hide Toggle */}
+      <div className="flex items-center justify-between px-0.5">
+        <div className="flex items-center gap-1.5">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]">
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+          </span>
+          <span className="text-[12px] font-bold tracking-tight text-[var(--sf-text)]">
+            Inspector
+          </span>
+        </div>
+        <button
+          type="button"
+          data-testid="hide-style-panel-btn"
+          aria-label="Hide Inspector"
+          title="Hide Inspector"
+          onClick={toggleStylePanel}
+          className="sf-btn flex h-7 items-center gap-0.5 rounded-full bg-black/[0.05] px-2 text-[11px] font-medium text-[var(--sf-text-muted)] hover:bg-black/[0.09] hover:text-[var(--sf-text)] dark:bg-white/[0.08] dark:hover:bg-white/[0.14]"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+          <span>Hide</span>
+        </button>
+      </div>
+
       {/* Appearance: Stroke & Fill */}
-      <section className="space-y-2.5">
+      <section className="space-y-2.5 rounded-2xl bg-black/[0.035] p-2.5 dark:bg-white/[0.05]">
         <div>
           <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-[var(--sf-text-muted)]">
             <span>Stroke</span>
@@ -242,17 +290,17 @@ export const StylePanel: React.FC = () => {
             ))}
           </div>
 
-          <div className="grid grid-cols-3 gap-1">
+          <div className="grid grid-cols-3 gap-1 rounded-[11px] bg-black/[0.05] p-0.5 dark:bg-white/[0.08]">
             {FILL_STYLES.map((fs) => (
               <button
                 key={fs.id}
                 type="button"
                 data-testid={`fill-style-${fs.id}`}
                 onClick={() => applyStyle({ fillStyle: fs.id })}
-                className={`sf-btn rounded-lg border px-1.5 py-1 text-[11px] font-medium ${
+                className={`sf-btn rounded-[9px] px-1.5 py-1 text-[11px] font-medium ${
                   fillStyle === fs.id
-                    ? 'border-[var(--sf-accent)] bg-[var(--sf-accent-soft)] text-[var(--sf-accent)]'
-                    : 'border-[var(--sf-border)] hover:bg-[var(--sf-surface-muted)]'
+                    ? 'bg-[var(--sf-surface-solid)] text-[var(--sf-accent)] shadow-xs'
+                    : 'text-[var(--sf-text-muted)] hover:text-[var(--sf-text)]'
                 }`}
               >
                 {fs.label}
@@ -305,18 +353,18 @@ export const StylePanel: React.FC = () => {
       </section>
 
       {/* Stroke Width & Style */}
-      <section className="space-y-2 border-t border-[var(--sf-border)] pt-2.5">
+      <section className="space-y-2 rounded-2xl bg-black/[0.035] p-2.5 dark:bg-white/[0.05]">
         <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--sf-text-muted)]">
           <span>Stroke</span>
           <span className="font-mono">{strokeWidth}px</span>
         </div>
-        <div className="grid grid-cols-4 gap-1 rounded-lg bg-[var(--sf-surface-muted)]/60 p-0.5">
+        <div className="grid grid-cols-4 gap-1 rounded-[11px] bg-black/[0.05] p-0.5 dark:bg-white/[0.08]">
           {[1, 2, 4, 8].map((w) => (
             <button
               key={w}
               type="button"
               onClick={() => applyStyle({ strokeWidth: w })}
-              className={`sf-btn rounded-md py-1 text-[11px] font-medium ${
+              className={`sf-btn rounded-[9px] py-1 text-[11px] font-medium ${
                 strokeWidth === w
                   ? 'bg-[var(--sf-surface-solid)] text-[var(--sf-accent)] shadow-xs'
                   : 'text-[var(--sf-text-muted)] hover:text-[var(--sf-text)]'
@@ -326,13 +374,13 @@ export const StylePanel: React.FC = () => {
             </button>
           ))}
         </div>
-        <div className="grid grid-cols-3 gap-1 rounded-lg bg-[var(--sf-surface-muted)]/60 p-0.5">
+        <div className="grid grid-cols-3 gap-1 rounded-[11px] bg-black/[0.05] p-0.5 dark:bg-white/[0.08]">
           {(['solid', 'dashed', 'dotted'] as StrokeStyle[]).map((ss) => (
             <button
               key={ss}
               type="button"
               onClick={() => applyStyle({ strokeStyle: ss })}
-              className={`sf-btn rounded-md py-1 text-[11px] capitalize ${
+              className={`sf-btn rounded-[9px] py-1 text-[11px] capitalize ${
                 strokeStyle === ss
                   ? 'bg-[var(--sf-surface-solid)] text-[var(--sf-accent)] shadow-xs'
                   : 'text-[var(--sf-text-muted)] hover:text-[var(--sf-text)]'
@@ -345,7 +393,7 @@ export const StylePanel: React.FC = () => {
       </section>
 
       {/* Effects: Roughness, Opacity, Radius, Shadow */}
-      <section className="space-y-2 border-t border-[var(--sf-border)] pt-2.5">
+      <section className="space-y-2.5 rounded-2xl bg-black/[0.035] p-2.5 dark:bg-white/[0.05]">
         <div>
           <div className="mb-1 flex items-center justify-between text-[var(--sf-text-muted)]">
             <span className="font-semibold">Roughness</span>
@@ -428,12 +476,109 @@ export const StylePanel: React.FC = () => {
               })
             }
             aria-label="Toggle drop shadow"
-            className="relative h-5 w-9 rounded-full bg-[var(--sf-surface-muted)] transition-colors data-[state=checked]:bg-[var(--sf-accent)]"
+            className="relative h-[22px] w-[38px] rounded-full bg-black/15 transition-colors data-[state=checked]:bg-emerald-500 dark:bg-white/20 dark:data-[state=checked]:bg-emerald-500"
           >
-            <Switch.Thumb className="block h-4 w-4 translate-x-0.5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-4" />
+            <Switch.Thumb className="block h-[18px] w-[18px] translate-x-0.5 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-[18px]" />
           </Switch.Root>
         </div>
       </section>
+
+      {/* Contextual Stroke Brush / Nib Presets (Pencil, Pen, Highlighter) */}
+      {(activeTool === 'pencil' ||
+        activeTool === 'pen' ||
+        activeTool === 'highlighter' ||
+        primary?.type === 'freehand' ||
+        primary?.type === 'highlighter') && (
+        <section className="space-y-2 rounded-2xl bg-black/[0.035] p-2.5 dark:bg-white/[0.05]">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--sf-text-muted)]">
+            <span>
+              {activeTool === 'highlighter' || primary?.type === 'highlighter'
+                ? 'Highlighter Tip'
+                : activeTool === 'pencil' ||
+                    (primary && 'strokePreset' in primary && primary.strokePreset?.startsWith('pencil'))
+                  ? 'Pencil Type'
+                  : 'Pen Nib'}
+            </span>
+          </div>
+          {(activeTool === 'pencil' ||
+            (primary && 'strokePreset' in primary && primary.strokePreset?.startsWith('pencil'))) && (
+            <div className="grid grid-cols-2 gap-1">
+              {(
+                [
+                  ['pencil-hb', 'HB Sketch'],
+                  ['pencil-mechanical', 'Mechanical'],
+                  ['pencil-charcoal', 'Charcoal'],
+                  ['pencil-colored', 'Colored'],
+                ] as [PencilPreset, string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => applyStyle({ pencilPreset: id })}
+                  className={`sf-btn rounded-lg py-1 text-[11px] font-medium ${
+                    (primary && 'strokePreset' in primary ? primary.strokePreset : styleDefaults.pencilPreset) === id
+                      ? 'bg-[var(--sf-surface-solid)] text-[var(--sf-accent)] shadow-xs'
+                      : 'text-[var(--sf-text-muted)] hover:text-[var(--sf-text)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          {(activeTool === 'pen' ||
+            (primary?.type === 'freehand' && !primary.strokePreset?.startsWith('pencil'))) && (
+            <div className="grid grid-cols-2 gap-1">
+              {(
+                [
+                  ['pen-fountain', 'Fountain'],
+                  ['pen-ballpoint', 'Ballpoint'],
+                  ['pen-fineliner', 'Fine Liner'],
+                  ['pen-brush', 'Brush'],
+                ] as [PenPreset, string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => applyStyle({ penPreset: id })}
+                  className={`sf-btn rounded-lg py-1 text-[11px] font-medium ${
+                    (primary && 'strokePreset' in primary ? primary.strokePreset : styleDefaults.penPreset) === id
+                      ? 'bg-[var(--sf-surface-solid)] text-[var(--sf-accent)] shadow-xs'
+                      : 'text-[var(--sf-text-muted)] hover:text-[var(--sf-text)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          {(activeTool === 'highlighter' || primary?.type === 'highlighter') && (
+            <div className="grid grid-cols-2 gap-1">
+              {(
+                [
+                  ['highlighter-chisel', 'Chisel'],
+                  ['highlighter-pastel', 'Pastel'],
+                  ['highlighter-neon', 'Neon Glow'],
+                  ['highlighter-underline', 'Underline'],
+                ] as [HighlighterPreset, string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => applyStyle({ highlighterPreset: id })}
+                  className={`sf-btn rounded-lg py-1 text-[11px] font-medium ${
+                    (primary && 'strokePreset' in primary ? primary.strokePreset : styleDefaults.highlighterPreset) === id
+                      ? 'bg-[var(--sf-surface-solid)] text-[var(--sf-accent)] shadow-xs'
+                      : 'text-[var(--sf-text-muted)] hover:text-[var(--sf-text)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Polygon / Star Controls */}
       {(primary?.type === 'polygon' || activeTool === 'polygon') && (
@@ -465,7 +610,7 @@ export const StylePanel: React.FC = () => {
 
       {/* Typography (Contextual) */}
       {isTypographyRelevant && (
-        <section className="space-y-1.5 border-t border-[var(--sf-border)] pt-2.5">
+        <section className="space-y-1.5 rounded-2xl bg-black/[0.035] p-2.5 dark:bg-white/[0.05]">
           <div className="text-[11px] font-semibold text-[var(--sf-text-muted)]">Typography</div>
         <div className="grid grid-cols-4 gap-1">
           {BUILTIN_FONTS.map((f) => (
@@ -800,7 +945,7 @@ export const StylePanel: React.FC = () => {
       )}
 
       {/* Auto-Layout Tools (Collapsible) */}
-      <section className="border-t border-[var(--sf-border)] pt-2">
+      <section className="rounded-2xl bg-black/[0.035] p-2.5 dark:bg-white/[0.05]">
         <button
           type="button"
           aria-expanded={layoutOpen}

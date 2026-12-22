@@ -134,7 +134,7 @@ export const Minimap: React.FC<MinimapProps> = ({ canvasWidth, canvasHeight }) =
   return (
     <div
       data-testid="minimap"
-      className="sf-panel pointer-events-auto absolute right-4 bottom-[68px] z-20 overflow-hidden rounded-xl p-1.5"
+      className="sf-panel pointer-events-auto absolute right-2.5 bottom-[102px] z-20 overflow-hidden rounded-xl p-1.5 md:right-4 md:bottom-[68px]"
       aria-label="Canvas minimap"
     >
       <div className="mb-1 flex items-center justify-between px-1">

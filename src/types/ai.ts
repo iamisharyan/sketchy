@@ -1,11 +1,15 @@
 import type { SketchElement } from './elements';
+import type { BinaryAsset } from './scene';
 
-export type AIProviderId = 'gemini' | 'openai' | 'anthropic' | 'ollama';
+export type AIProviderId = 'gemini' | 'pollinations' | 'openai' | 'anthropic' | 'ollama';
 
 export interface AIProviderSettings {
   provider: AIProviderId;
   geminiKey: string;
   geminiModel: string;
+  pollinationsKey: string;
+  pollinationsModel: string;
+  pollinationsImageModel: string;
   openaiKey: string;
   openaiModel: string;
   openaiBaseUrl: string;
@@ -29,6 +33,8 @@ export interface AIProposal {
   additions: SketchElement[];
   updates: SketchElement[];
   deletions: string[];
+  assets?: Record<string, BinaryAsset>;
+  previewImageUrl?: string;
 }
 
 export interface AIStructuredResponse {

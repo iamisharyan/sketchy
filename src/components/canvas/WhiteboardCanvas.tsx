@@ -470,7 +470,7 @@ export const WhiteboardCanvas: React.FC = () => {
             app.setActiveTool('connector');
             break;
           case 'p':
-            app.setActiveTool('pen');
+            app.setActiveTool(e.shiftKey ? 'pencil' : 'pen');
             break;
           case 'm':
             app.setActiveTool('highlighter');

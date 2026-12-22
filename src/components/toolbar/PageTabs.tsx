@@ -16,7 +16,7 @@ export const PageTabs: React.FC = () => {
   return (
     <div
       data-testid="page-tabs"
-      className="sf-panel pointer-events-auto fixed bottom-4 left-4 z-20 flex h-9 max-w-[190px] items-center gap-1 overflow-x-auto rounded-xl px-1.5 py-1 xl:max-w-[230px]"
+      className="sf-panel pointer-events-auto fixed bottom-[62px] left-2.5 z-20 flex h-8 max-w-[144px] items-center gap-1 overflow-x-auto rounded-xl px-1.5 py-1 sm:max-w-[190px] md:bottom-4 md:left-4 md:h-9 xl:max-w-[230px]"
     >
       <div role="tablist" aria-label="Pages" className="flex items-center gap-1">
         {pages.map((page) => {

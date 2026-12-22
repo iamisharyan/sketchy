@@ -28,8 +28,8 @@ export const Minimap: React.FC<MinimapProps> = ({ canvasWidth, canvasHeight }) =
 
   const vp = activePage.viewport;
 
-  // Cache combined bounds ONLY when elements/static counter change, NOT during viewport pan/zoom
-  const elsBounds = useMemo(() => {
+  // Cache combined bounds and sampled mini-rects ONLY when scene elements change, NOT on pan/zoom frames
+  const { elsBounds, sampledRects } = useMemo(() => {
     const order = activePage.elementOrder;
     const stride = order.length > 2500 ? Math.ceil(order.length / 2500) : 1;
     const sampled = [];
@@ -37,7 +37,20 @@ export const Minimap: React.FC<MinimapProps> = ({ canvasWidth, canvasHeight }) =
       const el = activePage.elements[order[i]];
       if (el && !el.isDeleted && el.visible) sampled.push(el);
     }
-    return getCombinedBounds(sampled);
+    const drawStride = sampled.length > 240 ? Math.ceil(sampled.length / 240) : 1;
+    const rects: { minX: number; minY: number; width: number; height: number; fill: string | null }[] = [];
+    for (let i = 0; i < sampled.length; i += drawStride) {
+      const el = sampled[i];
+      const b = getElementBounds(el);
+      rects.push({
+        minX: b.minX,
+        minY: b.minY,
+        width: b.width,
+        height: b.height,
+        fill: el.fillColor !== 'transparent' && el.fillStyle !== 'none' ? el.fillColor : null,
+      });
+    }
+    return { elsBounds: getCombinedBounds(sampled), sampledRects: rects };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePage.elements, activePage.elementOrder, staticDirtyCounter]);
 
@@ -77,25 +90,16 @@ export const Minimap: React.FC<MinimapProps> = ({ canvasWidth, canvasHeight }) =
     ctx.clearRect(0, 0, MAP_W, MAP_H);
 
     const { scale, offsetX, offsetY, vpLeft, vpTop, vpW, vpH } = worldBox;
+    const defaultFill = resolvedTheme === 'dark' ? '#64748b' : '#94a3b8';
 
-    // Draw sampled element rectangles (capped cleanly for instant pan/zoom at 10k+ shapes)
-    const order = activePage.elementOrder;
-    const stride = order.length > 600 ? Math.ceil(order.length / 600) : 1;
-    for (let i = 0; i < order.length; i += stride) {
-      const el = activePage.elements[order[i]];
-      if (!el || el.isDeleted || !el.visible) continue;
-      const b = getElementBounds(el);
-      const rx = b.minX * scale + offsetX;
-      const ry = b.minY * scale + offsetY;
-      const rw = Math.max(2, b.width * scale);
-      const rh = Math.max(2, b.height * scale);
-      ctx.fillStyle =
-        el.fillColor !== 'transparent' && el.fillStyle !== 'none'
-          ? el.fillColor
-          : resolvedTheme === 'dark'
-            ? '#64748b'
-            : '#94a3b8';
-      ctx.fillRect(rx, ry, rw, rh);
+    for (const r of sampledRects) {
+      ctx.fillStyle = r.fill ?? defaultFill;
+      ctx.fillRect(
+        r.minX * scale + offsetX,
+        r.minY * scale + offsetY,
+        Math.max(2, r.width * scale),
+        Math.max(2, r.height * scale),
+      );
     }
 
     // Draw viewport frame
@@ -108,7 +112,7 @@ export const Minimap: React.FC<MinimapProps> = ({ canvasWidth, canvasHeight }) =
     ctx.lineWidth = 1.5;
     ctx.fillRect(vx, vy, vw, vh);
     ctx.strokeRect(vx, vy, vw, vh);
-  }, [showMinimap, worldBox, activePage.elements, activePage.elementOrder, resolvedTheme, staticDirtyCounter]);
+  }, [showMinimap, worldBox, sampledRects, resolvedTheme, staticDirtyCounter]);
 
   if (!showMinimap) return null;
 

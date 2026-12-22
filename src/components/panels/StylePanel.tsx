@@ -86,9 +86,9 @@ export const StylePanel: React.FC = () => {
 
   const styleDefaults = useSceneStore((s) => s.styleDefaults);
   const selectedIds = useSceneStore((s) => s.selectedIds);
-  const activePage = useSceneStore((s) =>
-    s.document.pages.find((p) => p.id === s.document.activePageId) ?? s.document.pages[0],
-  );
+  useSceneStore((s) => s.staticDirtyCounter);
+  useSceneStore((s) => s.document.activePageId);
+  const activePage = useSceneStore.getState().getActivePage();
   const applyStyle = useSceneStore((s) => s.applyStyleToSelection);
   const updateElements = useSceneStore((s) => s.updateElements);
   const alignSelected = useSceneStore((s) => s.alignSelected);

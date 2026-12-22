@@ -85,7 +85,8 @@ export const MainToolbar: React.FC = () => {
   const collabPeersCount = useCollabStore((s) => s.peers.length);
   const collabRoomId = useCollabStore((s) => s.roomId);
 
-  const doc = useSceneStore((s) => s.document);
+  const boardName = useSceneStore((s) => s.document.name);
+  const activePageId = useSceneStore((s) => s.document.activePageId);
   const setBoardName = useSceneStore((s) => s.setBoardName);
   const historyByPage = useSceneStore((s) => s.historyByPage);
   const undo = useSceneStore((s) => s.undo);
@@ -94,7 +95,7 @@ export const MainToolbar: React.FC = () => {
 
   const importInputRef = useRef<HTMLInputElement>(null);
   const svgInputRef = useRef<HTMLInputElement>(null);
-  const pageHistory = historyByPage[doc.activePageId];
+  const pageHistory = historyByPage[activePageId];
   const undoAvailable = canUndo(pageHistory);
   const redoAvailable = canRedo(pageHistory);
 
@@ -191,9 +192,10 @@ export const MainToolbar: React.FC = () => {
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
                   onSelect={() => {
+                    const currentDoc = useSceneStore.getState().document;
                     downloadTextFile(
-                      `${doc.name.toLowerCase().replace(/\s+/g, '-')}.sketchy.json`,
-                      serializeDocument(doc),
+                      `${currentDoc.name.toLowerCase().replace(/\s+/g, '-')}.sketchy.json`,
+                      serializeDocument(currentDoc),
                     );
                     showToast('Exported .sketchy.json');
                   }}
@@ -204,9 +206,10 @@ export const MainToolbar: React.FC = () => {
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
                   onSelect={() => {
+                    const currentDoc = useSceneStore.getState().document;
                     downloadTextFile(
-                      `${doc.name.toLowerCase().replace(/\s+/g, '-')}.excalidraw`,
-                      exportToExcalidrawJson(doc),
+                      `${currentDoc.name.toLowerCase().replace(/\s+/g, '-')}.excalidraw`,
+                      exportToExcalidrawJson(currentDoc),
                     );
                     showToast('Exported .excalidraw');
                   }}
@@ -232,7 +235,7 @@ export const MainToolbar: React.FC = () => {
           <input
             type="text"
             aria-label="Board title"
-            value={doc.name}
+            value={boardName}
             readOnly={readOnlyView}
             onChange={(e) => setBoardName(e.target.value)}
             className="hidden w-28 rounded-lg bg-transparent px-2 py-1 text-xs font-semibold text-[var(--sf-text)] outline-none focus:bg-[var(--sf-surface-muted)] sm:block sm:w-40"

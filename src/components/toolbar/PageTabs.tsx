@@ -3,7 +3,8 @@ import { Plus, X } from 'lucide-react';
 import { useSceneStore } from '@/store/useSceneStore';
 
 export const PageTabs: React.FC = () => {
-  const pages = useSceneStore((s) => s.document.pages);
+  useSceneStore((s) => s.document.pages.map((p) => `${p.id}:${p.name}`).join('|'));
+  const pages = useSceneStore.getState().document.pages;
   const activePageId = useSceneStore((s) => s.document.activePageId);
   const switchPage = useSceneStore((s) => s.switchPage);
   const addPage = useSceneStore((s) => s.addPage);

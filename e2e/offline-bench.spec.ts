@@ -38,6 +38,7 @@ test.describe('Milestone 5: Offline Recovery, Templates, Dashboard, i18n RTL & 1
 
     await page.goto('/');
     await expect(page.getByTestId('whiteboard-canvas')).toBeVisible();
+    await page.getByTestId('splash-screen').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
 
     // 1. Open Templates Gallery -> Launch Mind Map / System Architecture template
     await page.getByTestId('more-menu-trigger').click();
@@ -83,6 +84,7 @@ test.describe('Milestone 5: Offline Recovery, Templates, Dashboard, i18n RTL & 1
     }
 
     await expect(page.getByTestId('whiteboard-canvas')).toBeVisible();
+    await page.getByTestId('splash-screen').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
     await page.waitForTimeout(500);
     const recoveredCount = await page.evaluate(() => {
       const w = window as unknown as DebugWin;
@@ -156,6 +158,7 @@ test.describe('Milestone 5: Offline Recovery, Templates, Dashboard, i18n RTL & 1
 
     await page.goto('/');
     await expect(page.getByTestId('whiteboard-canvas')).toBeVisible();
+    await page.getByTestId('splash-screen').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
 
     // Inject 10,000 rough=0 rectangles into active page cleanly via exposed scene store
     const inserted = await page.evaluate(() => {
@@ -197,6 +200,8 @@ test.describe('Milestone 5: Offline Recovery, Templates, Dashboard, i18n RTL & 1
       return scene.getActivePage().elementOrder.length;
     });
     expect(inserted).toBe(10_000);
+    // Let initial 10k IndexedDB snapshot settle before measuring steady-state pan/zoom FPS
+    await page.waitForTimeout(700);
 
     // Measure RAF pan frames (30 frames)
     const panResult = await page.evaluate(
